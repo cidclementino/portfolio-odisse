@@ -301,6 +301,7 @@ $('#formLogin').addEventListener('submit', async (e) => {
   try {
     const res = await fetch(API + '/api/admin/projetos', { headers: { Authorization: `Bearer ${s}` } });
     if (res.status === 401) throw new Error('Senha incorreta.');
+    if (res.status === 429) throw new Error('Muitas tentativas com a senha errada. Tente de novo em 15 minutos.');
     if (!res.ok) throw new Error(`O servidor respondeu ${res.status}.`);
     guardarSenha(s);
     $('#loginSenha').value = '';
@@ -337,7 +338,6 @@ function desenharLista() {
   $('#projInfo').textContent = indice.length
     ? `${indice.length} ${indice.length === 1 ? 'projeto' : 'projetos'} · ${vis} no site. Na Home, a ordem é sorteada a cada nova visita, por prioridade: primeiro os de alta, depois média, depois baixa.`
     : 'Nenhum projeto na nuvem ainda.';
-  $('#avisoImportar').hidden = indice.length > 0;
   const lista = $('#lista');
   if (!indice.length) { lista.innerHTML = ''; return; }
   lista.innerHTML = indice.map((r) => `
@@ -693,38 +693,6 @@ async function salvarOpcoes() {
   }
 }
 $('#opcSalvar').addEventListener('click', salvarOpcoes);
-
-// importar os projetos que estavam no site (Jekyll) para a nuvem
-$('#btImportar').addEventListener('click', async () => {
-  const bt = $('#btImportar');
-  bt.disabled = true;
-  try {
-    const semente = await (await fetch('semente.json', { cache: 'no-store' })).json();
-    for (const [n, s] of semente.entries()) {
-      bt.textContent = `Importando ${n + 1} de ${semente.length}…`;
-      const secoes = [];
-      for (const sec of s.secoes) {
-        if (sec.tipo === 'imagem') {
-          const blob = await (await fetch(sec.arquivo)).blob();
-          secoes.push({ tipo: 'imagem', alt: sec.alt || '', ...(await enviarImagem(blob)) });
-        } else secoes.push({ tipo: 'texto', texto: sec.texto });
-      }
-      const { secoes: _, ...info } = s;
-      await nuvem.gravar({ ...info, id: novoId(), visivel: true, capa: null, secoes });
-    }
-    // a ordem antiga do site: YVC, DCMCC, Altavista (cada novo entra no topo, então inverte)
-    indice = await nuvem.lista();
-    const ordem = semente.map((s) => indice.find((r) => r.slug === s.slug)?.id).filter(Boolean);
-    await nuvem.ordem(ordem);
-    aviso('Projetos importados.');
-    carregarLista();
-  } catch (err) {
-    aviso(`A importação parou: ${err.message}`, true);
-  } finally {
-    bt.disabled = false;
-    bt.textContent = 'Importar projetos atuais';
-  }
-});
 
 // ------------------------------------------------------------------ editor
 // O projeto tem duas listas de imagens:

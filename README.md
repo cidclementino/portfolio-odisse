@@ -8,7 +8,11 @@ geridos pelo painel **odisse.com.br/admin/**, protegido por senha.
 ## Painel (odisse.com.br/admin/)
 
 Entrada por senha (o secret `SITE_SENHA`). A senha fica lembrada no
-navegador até clicar em **Sair**. Quatro abas:
+navegador até clicar em **Sair**. Depois de 10 senhas erradas seguidas, o mesmo IP fica 15 minutos
+sem conseguir entrar (o contador zera com a senha certa ou 15 minutos depois do último erro).
+
+Menu: **Projetos · Notícias · Páginas** | **Métricas · Ajustes** (detalhes em
+«Painel: menu e Contato», mais abaixo). As partes principais:
 
 **Projetos**
 - A ordem da lista é a ordem da Home: arraste pela alça (⋮⋮) ou use ↑ ↓.
@@ -27,11 +31,11 @@ navegador até clicar em **Sair**. Quatro abas:
 - Cartão de texto em três larguras — **P** (esguio, o padrão), **M** (uma
   coluna larga) e **G** (duas colunas, para textos longos).
 - Imagens são convertidas no navegador para WebP em dois tamanhos
-  (2400 px e 1200 px) antes de subir.
+  (2400, 1200 e 960 px) antes de subir.
 - Texto: cada Enter vira um parágrafo. Campos vazios não aparecem no site.
 - **Salvar** (ou Ctrl/Cmd + S). O site atualiza em até 1 minuto.
 
-**Sobre** e **Contato**
+**Páginas → Sobre** e **Contato**
 - Todo o conteúdo das duas páginas: textos, foto do estúdio, núcleos,
   premiações, publicações e as seções do Contato.
 - **Equipe**: vem do Universo (universo.odisse.com.br → Equipe), só quem está marcado
@@ -60,7 +64,7 @@ navegador até clicar em **Sair**. Quatro abas:
 
 Worker `site-odisse`, publicado pelo workflow **Publicar API** a cada
 mudança em `worker/`. Na primeira publicação ele cria sozinho o namespace
-KV `SITE_ODISSE`. Precisa de três secrets no repositório
+KV `SITE_ODISSE`. Precisa de três secrets no repositório, mais um opcional
 (Settings → Secrets and variables → Actions):
 
 | Secret | O que é |
@@ -68,7 +72,7 @@ KV `SITE_ODISSE`. Precisa de três secrets no repositório
 | `CLOUDFLARE_API_TOKEN` | o mesmo token usado no `marketing-odisse` (Workers + KV: editar) |
 | `CLOUDFLARE_ACCOUNT_ID` | o mesmo id de conta do `marketing-odisse` |
 | `SITE_SENHA` | a senha do painel |
-| `GH_DISPATCH_TOKEN` | token do GitHub para o Worker pedir a geração das páginas estáticas a cada gravação (ver abaixo) |
+| `GH_DISPATCH_TOKEN` | *opcional* — token do GitHub para o Worker pedir a geração das páginas estáticas a cada gravação (ver abaixo) |
 
 ### Páginas estáticas (Google, previews e inglês)
 
@@ -82,7 +86,7 @@ de preview. Quando roda:
   `GH_DISPATCH_TOKEN`); várias gravações seguidas viram no máximo uma execução na fila;
 - todo dia às 6h (pedido pelo Worker, para as notícias novas da Elaia) e às 3h17 (agendamento do
   próprio workflow, como reserva);
-- à mão em Actions, ou no painel → Busca → **Atualizar agora**.
+- à mão em Actions, ou no painel → Ajustes → Busca e compartilhamento → **Atualizar agora**.
 
 Para criar o token: GitHub → Settings → Developer settings → Personal access tokens →
 **Fine-grained tokens** → Generate new token. Repository access: **Only select repositories** →
@@ -115,7 +119,7 @@ convertidas ao abrir a aba.
 O Google Analytics e o Google Ads só carregam depois que a pessoa clica em **Aceitar** no aviso de
 cookies (`analytics.js`, `_includes/cookies.html`). A política fica em `/privacidade/` (e
 `/en/privacy/`), fora do menu do topo — o link está no rodapé, ao lado do link para o painel.
-Texto do aviso e da política: painel → **Privacidade**.
+Texto do aviso e da política: painel → Páginas → **Privacidade**.
 
 Endereço: `https://site-odisse.reservaprojectbasework.workers.dev`
 (configurado em `assets/js/config.js`).
@@ -139,9 +143,13 @@ index.html, sobre.html, contato.html, privacidade.html   páginas em português
 en/                    as mesmas páginas em inglês (+ en/projects/, gerado)
 projeto.html           reserva do projeto (/projeto/?p=<endereço>), montada por project.js
 404.html               leva endereços de projeto ainda sem página própria para a reserva
-admin/                 painel (index.html, app.js, admin.css, semente.json para importar)
-assets/js/             config (endereço da API), projetos (leitura e desenho),
-                       metricas (coleta), pontos (pontos laterais), marks (logos)
+admin/                 painel (index.html, app.js, admin.css; paginas-semente.json e busca-semente.json
+                       são o ponto de partida das abas que ainda não foram salvas)
+assets/js/             config (endereço da API), projetos (leitura e desenho), paginas (Sobre e
+                       Contato), busca (ficha para o Google), i18n (inglês), metricas (coleta),
+                       pontos (pontos laterais), marks (logos)
+assets/og/             imagens de preview (gerado)
+scripts/               gerador das páginas estáticas e das versões pequenas das imagens
 assets/fonts/          Inter variável (com eixo óptico)
 assets/brand/          favicon e logos (SVG e PNG)
 styles.css             todo o CSS do site

@@ -18,6 +18,7 @@
 //   ver:<tipo>:<id>:<iso>  -> versão anterior de um projeto ou página (as 10 últimas de cada um)
 //   backup:<motivo>:<iso>  -> cópia de tudo (mensal: 12 últimas; manual: 5 últimas)
 //   rss:cache              -> textos da Elaia (Substack), guardados por 1 hora
+//   login:falhas:<ip>      -> senhas erradas seguidas desse IP (10 = bloqueado por 15 min; expira sozinho)
 //   gerar:pedido           -> quando a geração das páginas estáticas foi pedida pela última vez (e a resposta do GitHub)
 // Secrets: SITE_SENHA -> senha do painel (Authorization: Bearer <senha>)
 //          GH_TOKEN   -> token do GitHub (fine-grained, só este repositório, Actions: read and write) para
@@ -96,6 +97,28 @@ import { WorkerEntrypoint } from 'cloudflare:workers';
 const json = (data, status = 200, extra = {}) =>
   new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json', ...CORS, ...extra } });
 const erro = (msg, status) => json({ error: msg }, status);
+
+// bloqueio simples por IP: 10 senhas erradas seguidas deixam o IP 15 minutos sem acesso ao painel.
+// Contador em login:falhas:<ip> (expira 15 min depois do último erro; a senha certa zera).
+// O KV leva alguns segundos para espalhar entre regiões, então o limite é aproximado — basta para
+// tornar inviável adivinhar a senha.
+const FALHAS_MAX = 10;
+const BLOQUEIO_S = 15 * 60;
+
+async function conferirSenha(request, env) {
+  const ip = request.headers.get('CF-Connecting-IP') || 'sem-ip';
+  const chave = `login:falhas:${ip}`;
+  const falhas = +(await env.SITE.get(chave)) || 0;
+  if (falhas >= FALHAS_MAX) {
+    return json({ error: 'Muitas tentativas com a senha errada. Tente de novo em 15 minutos.' }, 429, { 'Retry-After': String(BLOQUEIO_S) });
+  }
+  if (autorizado(request, env)) {
+    if (falhas) await env.SITE.delete(chave).catch(() => {});
+    return null;
+  }
+  try { await env.SITE.put(chave, String(falhas + 1), { expirationTtl: BLOQUEIO_S }); } catch { /* limite de escrita: segue */ }
+  return erro('não autorizado', 401);
+}
 
 function autorizado(request, env) {
   const senha = env.SITE_SENHA;
@@ -976,7 +999,8 @@ export default {
 
     // ---- painel
     if (partes[1] !== 'admin') return erro('rota não encontrada', 404);
-    if (!autorizado(request, env)) return erro('não autorizado', 401);
+    const negado = await conferirSenha(request, env);
+    if (negado) return negado;
     const [, , recurso, id, id2] = partes;
     if (recurso === 'acervo') return rotaAcervo(request, env, url, partes.slice(3));
 
