@@ -414,7 +414,6 @@ html:not(.lang-en) .nav__idioma [data-idioma="pt"],
   grid-template-columns: 0px 0px 1fr;
 }
 .gallery__row.is-settled .gallery__thumb { display: none; }
-.gallery__row.is-hidden { display: none; }
 /* busca do topo: projetos fora do filtro somem da lista */
 .gallery__item.is-filtrado { display: none; }
 .gallery__nenhum[hidden] { display: none; }
@@ -514,13 +513,11 @@ html:not(.lang-en) .nav__idioma [data-idioma="pt"],
    piscar. Só os metadados complementares, que são conteúdo novo
    buscado da página do projeto, entram em fade. */
 .panel__sidebar .project__meta,
-.panel__sidebar .project__share,
 .panel__sidebar .panel__fechar {
   opacity: 0;
   transition: opacity 0.4s ease;
 }
 .gallery__panel.is-revealed .panel__sidebar .project__meta,
-.gallery__panel.is-revealed .panel__sidebar .project__share,
 .gallery__panel.is-revealed .panel__sidebar .panel__fechar {
   opacity: 1;
 }
@@ -613,7 +610,6 @@ html:not(.lang-en) .nav__idioma [data-idioma="pt"],
     gap: 14px;
   }
   .panel__sidebar .project__meta { flex-direction: row; flex-wrap: wrap; margin-top: 0; gap: 16px; }
-  .panel__sidebar .project__share { margin-top: 0; }
   .panel__fechar { margin-top: 0; margin-left: auto; }
   .panel__spreads { height: auto; flex: 1; }
 }
@@ -711,16 +707,6 @@ html:not(.lang-en) .nav__idioma [data-idioma="pt"],
   margin: 0;
   color: var(--escuro);
 }
-
-.project__share { display: flex; gap: 14px; margin-top: 40px; }
-.project__share a {
-  width: 30px; height: 30px;
-  border: 1px solid rgba(26,26,26,0.2);
-  border-radius: 50%;
-  display: flex; align-items: center; justify-content: center;
-  text-decoration: none;
-}
-.project__share svg { width: 14px; height: 14px; fill: var(--escuro); }
 
 /* spreads (a esteira horizontal, em formato de filme) */
 .project__spreads {
@@ -846,7 +832,6 @@ html:not(.lang-en) .nav__idioma [data-idioma="pt"],
     gap: 16px;
   }
   .project__meta { flex-direction: row; flex-wrap: wrap; margin-top: 0; gap: 20px; }
-  .project__share { margin-top: 0; }
   /* celular: a sequência empilhada, rolando a página — imagens na largura da tela */
   .project__spreads {
     flex-direction: column; align-items: stretch;

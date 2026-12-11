@@ -154,7 +154,7 @@ assets/js/             config (endereço da API), projetos (leitura e desenho), 
                        Contato), busca (ficha para o Google), i18n (inglês), metricas (coleta),
                        pontos (pontos laterais), marks (logos)
 assets/og/             imagens de preview (gerado na publicação; fora do git)
-scripts/               gerador das páginas estáticas e das versões pequenas das imagens
+scripts/               gerador das páginas estáticas (roda na publicação)
 assets/fonts/          Inter variável (com eixo óptico)
 assets/brand/          favicon e logos (SVG e PNG)
 styles.css             todo o CSS do site
