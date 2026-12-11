@@ -47,34 +47,6 @@
     return cache[caminho];
   }
 
-  // Reserva: se a API não responder, o site mostra os projetos da semente
-  // (os mesmos que o painel importa), com as imagens que estão no repositório.
-  var reserva = null;
-  function semente() {
-    if (!reserva) {
-      reserva = fetch('/admin/semente.json').then(function (r) { return r.json(); }).then(function (lista) {
-        return lista.map(function (p) {
-          var secoes = p.secoes.map(function (s) { return s.tipo === 'imagem' ? { tipo: 'imagem', src: s.arquivo, alt: s.alt } : s; });
-          var primeira = secoes.filter(function (s) { return s.src; })[0];
-          return Object.assign({}, p, { secoes: secoes, capa: primeira ? { src: primeira.src } : null });
-        });
-      });
-    }
-    return reserva;
-  }
-  function comReserva(caminho, promessa) {
-    return promessa.catch(function (err) {
-      console.warn('API indisponível, usando a reserva local.', err);
-      return semente().then(function (lista) {
-        var slug = decodeURIComponent((caminho.match(/^\/api\/projetos\/(.+)$/) || [])[1] || '');
-        if (!slug) return lista;
-        var p = lista.filter(function (x) { return x.slug === slug; })[0];
-        if (!p) throw err;
-        return p;
-      });
-    });
-  }
-
   function esc(s) {
     return String(s == null ? '' : s)
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -194,8 +166,8 @@
   }
 
   O.projetos = {
-    lista: function () { return comReserva('/api/projetos', pegar('/api/projetos')); },
-    projeto: function (slug) { var c = '/api/projetos/' + encodeURIComponent(slug); return comReserva(c, pegar(c)); },
+    lista: function () { return pegar('/api/projetos'); },
+    projeto: function (slug) { return pegar('/api/projetos/' + encodeURIComponent(slug)); },
     // projeto oculto aberto pelo link de prévia (sem guardar no navegador)
     previa: function (slug, codigo) {
       return fetch(base() + '/api/projetos/' + encodeURIComponent(slug) + '?previa=' + encodeURIComponent(codigo), { cache: 'no-store' })
