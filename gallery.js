@@ -446,7 +446,7 @@ document.addEventListener('DOMContentLoaded', function () {
   //   · a faixa encolhe até a altura da capa durante o movimento e só então dá lugar à linha, na mesma
   //     altura — antes a linha voltava inteira de uma vez e empurrava a faixa para baixo;
   //   · a capa recolhe a sequência: o que fica à esquerda dela some (por baixo dela, como um baralho
-  //     sendo empilhado) e o que resta à direita some em fade na segunda metade;
+  //     sendo empilhado) e a sequência inteira some em fade rápido logo no início do movimento;
   //   · o título sai do ponto exato onde estava na barra lateral e só aparece na segunda metade.
   var FECHAR_MS = 520;
   var FECHAR_CURVA = 'cubic-bezier(.4,0,.2,1)';
@@ -503,7 +503,8 @@ document.addEventListener('DOMContentLoaded', function () {
       requestAnimationFrame(recolher);
     }
     recolher();
-    reveal.animate([{ opacity: 1 }, { opacity: 1, offset: 0.5 }, { opacity: 0 }], { duration: FECHAR_MS, fill: 'both' });
+    // a sequência some rápido, logo que a capa começa a entrar (some toda antes de a capa chegar à metade do caminho)
+    reveal.animate([{ opacity: 1 }, { opacity: 0, offset: 0.4 }, { opacity: 0 }], { duration: FECHAR_MS, easing: 'ease-out', fill: 'both' });
     panel.classList.add('is-fechando'); // ficha, filtro, botão de fechar e pontinhos somem (CSS)
 
     // a faixa encolhe até a altura da capa
