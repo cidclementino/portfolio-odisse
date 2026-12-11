@@ -488,8 +488,12 @@ document.addEventListener('DOMContentLoaded', function () {
     capa.style.cssText = 'left:' + fimCapa.left + 'px;top:' + fimCapa.top + 'px;width:' + fimCapa.width + 'px;height:' + fimCapa.height + 'px';
     capa.innerHTML = '<img alt="" src="' + (capaImg.currentSrc || capaImg.src) + '">';
     document.body.appendChild(capa);
-    var animCapa = capa.animate([{ transform: 'translateX(' + (-dx) + 'px)' }, { transform: 'none' }],
-      { duration: FECHAR_MS, easing: FECHAR_CURVA, fill: 'both' });
+    // entra com um fade rápido: aparece por inteiro no primeiro terço do caminho
+    var animCapa = capa.animate([
+      { transform: 'translateX(' + (-dx) + 'px)', opacity: 0 },
+      { opacity: 1, offset: 0.3 },
+      { transform: 'none', opacity: 1 },
+    ], { duration: FECHAR_MS, easing: FECHAR_CURVA, fill: 'both' });
 
     // a sequência: o que fica à esquerda da capa some por baixo dela; o resto some na segunda metade
     // (a borda vem do progresso da própria animação da capa, no mesmo quadro — medir a capa na tela
