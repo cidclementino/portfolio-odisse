@@ -8,7 +8,9 @@
       "equipe": "Equipe"
     },
     "foto": {
-      "src": "/images/equipe/odisse-arquitetos-002.jpg"
+      "ref": "3a0b3f331bee4375",
+      "w": 1080,
+      "h": 720
     },
     "descricao": "Com sede em João Pessoa, o Odisse — Estúdio de Arquitetura & Design — é formado por um grupo de profissionais obstinados que se dedica à criação de espaços, objetos e experiências que fundem beleza e finalidade para a construção de um sentido cultural comum e vitalista. Pois entendemos a Arquitetura e o Design como ferramentas de transformação, forjadas na tensão entre os territórios que ocupam, suas histórias e a potencialidade dos arquétipos que manifestam.\n\nAssim, vamos além do programa específico, da análise contextual estereotipada. Vamos além das convenções. Em nossa prática, combinamos rigor técnico, investigação histórica e sensibilidade artística. Combinação que se traduz em uma análise crítica e aprofundada das especificidades de cada programa, território, contexto e finalidade. Cada projeto é um mundo próprio, mas parte integrante de um universo compartilhado que floresce da tensão criativa entre memória e potencialidade. Entre uma reserva de grandeza e a gestação de uma nova linguagem. Somos criadores de obras tão enraizadas em seu contexto quanto abertas ao futuro.\n\nAo longo de cinco anos de atuação, o Odisse projetou mais de 100.000 m² de arquitetura, desenvolveu mobiliários e peças autorais e participou de eventos especializados como a CASACOR Paraíba. Mais do que um escritório, o Odisse se estrutura como um espaço permanente de pesquisa, desenho e experimentação em Arquitetura e Design, construindo as faces duradouras de nossa civilização.",
     "nucleos": [
@@ -64,7 +66,7 @@
         }
       }
     ],
-    "atualizado": "2026-11-19T19:58:37.919Z",
+    "atualizado": "2026-12-11T20:13:14.320Z",
     "equipe_do_universo": true
   },
   "contato": {
