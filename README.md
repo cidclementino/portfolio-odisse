@@ -176,6 +176,9 @@ worker/                API Cloudflare Worker + KV
 
 ## Home: projeto aberto e rolagem (computador)
 
+- Lista: só as capas. Nome e local aparecem quando o cursor pousa na capa (ou com o foco do teclado),
+  junto com o leve aumento dela; só a capa reage — as laterais vazias da linha, não. Na vista em
+  galeria e no celular os nomes ficam sempre visíveis.
 - Com um projeto aberto na lista, a roda rola a página até a faixa do projeto chegar ao centro da tela
   e para ali (encaixe); a partir daí, a roda move a sequência. Afastando-se do projeto, ou no centro sem
   nada a ver naquela direção, a página rola livre.

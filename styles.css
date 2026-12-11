@@ -414,6 +414,21 @@ html:not(.lang-en) .nav__idioma [data-idioma="pt"],
   grid-template-columns: 0px 0px 1fr;
 }
 .gallery__row.is-settled .gallery__thumb { display: none; }
+/* lista no computador: só as capas. O nome e o local aparecem quando o cursor pousa na capa (ou com
+   o foco do teclado), junto com o leve aumento dela; a área que reage é só a capa — as laterais
+   vazias da linha não respondem. Com o projeto aberto, o título segue visível na barra lateral. */
+@media (hover: hover) and (min-width: 781px) {
+  html:not(.vista-grade) .gallery__row { pointer-events: none; }
+  html:not(.vista-grade) .gallery__row .gallery__thumb { pointer-events: auto; }
+  html:not(.vista-grade) .gallery__row .gallery__info {
+    opacity: 0;
+    transition: opacity 0.3s ease, transform 0.45s cubic-bezier(.4,0,.2,1);
+  }
+  html:not(.vista-grade) .gallery__row:hover .gallery__info,
+  html:not(.vista-grade) .gallery__row:focus-visible .gallery__info,
+  html:not(.vista-grade) .gallery__row.is-collapsing .gallery__info,
+  html:not(.vista-grade) .gallery__row.is-settled .gallery__info { opacity: 1; }
+}
 /* busca do topo: projetos fora do filtro somem da lista */
 .gallery__item.is-filtrado { display: none; }
 .gallery__nenhum[hidden] { display: none; }
