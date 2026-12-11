@@ -722,6 +722,23 @@ html:not(.lang-en) .nav__idioma [data-idioma="pt"],
   color: var(--escuro);
 }
 
+/* celular: botões que abrem a ficha e o filtro (no computador ficam escondidos) */
+.project__abas { display: none; }
+.project__abas button {
+  appearance: none; background: none; border: 0; padding: 4px 0;
+  font: inherit; font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; font-weight: 600;
+  color: var(--escuro); cursor: pointer;
+  display: inline-flex; align-items: center; gap: 8px;
+}
+.project__abas button::after {
+  content: ''; width: 7px; height: 7px; margin-top: -3px;
+  border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor;
+  transform: rotate(45deg); transition: transform 0.2s ease, margin 0.2s ease;
+}
+.project__abas button[aria-expanded="true"]::after { transform: rotate(-135deg); margin-top: 3px; }
+.project__abas-valor { color: var(--slate); }
+.project__abas button:focus-visible { outline: 2px solid var(--slate); outline-offset: 3px; }
+
 /* filtro da sequência — abaixo da ficha, com o rótulo no mesmo estilo dos campos dela e as
    opções no estilo do menu do topo (a escolhida sublinhada, como a página atual no menu) */
 .project__filtro { margin-top: 28px; }
@@ -956,7 +973,14 @@ html:not(.lang-en) .nav__idioma [data-idioma="pt"],
     gap: 16px;
   }
   .project__meta { flex-direction: row; flex-wrap: wrap; margin-top: 0; gap: 20px; }
-  .project__filtro { margin-top: 20px; }
+  .project__filtro { margin-top: 0; }
+  /* ficha e filtro recolhidos atrás de dois botões abaixo do título (um aberto por vez) */
+  .project__abas { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-top: 16px; }
+  .project__sidebar .project__meta,
+  .project__sidebar .project__filtro { display: none; }
+  .project__sidebar .aba-ficha .project__meta { display: flex; margin-top: 18px; }
+  .project__sidebar .aba-filtro .project__filtro { display: block; margin-top: 18px; }
+  .project__sidebar .project__filtro-rot { display: none; }
   /* celular: a sequência empilhada, rolando a página — imagens na largura da tela */
   .project__spreads {
     flex-direction: column; align-items: stretch;

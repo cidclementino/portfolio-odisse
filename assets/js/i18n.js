@@ -80,6 +80,7 @@
     ver_todos: ['Ver todos os projetos', 'See all projects'],
     fechar_projeto: ['Fechar projeto', 'Close project'],
     filtro_rotulo: ['Mostrar', 'Show'],
+    ficha: ['Ficha', 'Details'],
     ampliar_rotulo: ['Imagem ampliada', 'Enlarged image'],
     ampliar_fechar: ['Fechar', 'Close'],
     ampliar_anterior: ['Imagem anterior', 'Previous image'],

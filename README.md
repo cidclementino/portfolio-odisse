@@ -32,6 +32,8 @@ Menu: **Projetos · Notícias · Páginas** | **Métricas · Ajustes** (detalhes
   fotos e renders ficam em Imagem (o padrão); plantas, cortes e detalhes, em Desenho. No site, a
   coluna da esquerda do projeto ganha o filtro **Mostrar: Tudo · Imagens · Desenhos · Textos**
   (só aparece quando o projeto tem duas dessas categorias ou mais).
+- No celular, a ficha e o filtro ficam recolhidos atrás de dois botões abaixo do título
+  (**Ficha** e **Mostrar · Tudo**, que passa a mostrar a escolha); um aberto por vez.
 - Cartão de texto em três larguras — **P** (esguio, o padrão), **M** (uma
   coluna larga) e **G** (duas colunas, para textos longos).
 - Imagens são convertidas no navegador para WebP em dois tamanhos

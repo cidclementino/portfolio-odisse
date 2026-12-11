@@ -137,7 +137,7 @@ for (const r of lista) {
 
     const corpo = `<div class="project is-ready" id="conteudo" tabindex="-1">
   <aside class="project__sidebar">
-    <div>${L.titulo(p)}${L.meta(p)}${L.filtro(p)}</div>
+    <div>${L.titulo(p)}${L.abas(p)}${L.meta(p)}${L.filtro(p)}</div>
   </aside>
   <div class="project__spreads" tabindex="0" role="region" aria-label="${L.esc(titulo)}">${L.spreads(p)}</div>
   <div class="project__dots"></div>

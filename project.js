@@ -41,10 +41,11 @@ document.addEventListener('DOMContentLoaded', function () {
       document.title = P.tr(p, 'titulo') + ' — Odisse';
       var desc = document.querySelector('meta[name="description"]');
       if (desc && !pronto) desc.setAttribute('content', P.tr(p, 'descricao') || (p.titulo + (p.local ? ' — ' + p.local : '') + '. Projeto do estúdio Odisse.'));
-      lateral.innerHTML = P.titulo(p) + P.meta(p) + P.filtro(p) +
+      lateral.innerHTML = P.titulo(p) + P.abas(p) + P.meta(p) + P.filtro(p) +
         (codigoPrevia ? '<p class="project__previa">' + P.esc(P.T('previa', 'Prévia — este projeto ainda não está publicado.')) + '</p>' : '');
       track.innerHTML = P.spreads(p);
       track.removeAttribute('data-filtro');
+      lateral.classList.remove('aba-ficha', 'aba-filtro');
     }
     document.querySelector('.project').classList.add('is-ready');
     iniciar(p);
@@ -243,6 +244,7 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     P.ligarFiltro(lateral, track, recontar);
+    P.ligarAbas(lateral);
     recontar();
   }
 });

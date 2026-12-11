@@ -131,6 +131,33 @@
       '</div></div>';
   }
 
+  // celular: a ficha e o filtro ficam recolhidos atrás de dois botões, logo abaixo do título
+  // (no computador estes botões não aparecem — CSS). Clicar abre/fecha; escolher no filtro fecha.
+  function abas(p) {
+    var temFiltro = !!filtro(p);
+    var temFicha = CAMPOS.some(function (c) { return p[c[0]] !== undefined && String(p[c[0]]).trim() !== ''; });
+    if (!temFicha && !temFiltro) return '';
+    return '<div class="project__abas">' +
+      (temFicha ? '<button type="button" data-aba="ficha" aria-expanded="false">' + esc(T('ficha', 'Ficha')) + '</button>' : '') +
+      (temFiltro ? '<button type="button" data-aba="filtro" aria-expanded="false">' + esc(T('filtro_rotulo', 'Mostrar')) +
+        ' · <span class="project__abas-valor">' + esc(T('filtro_tudo', 'Tudo')) + '</span></button>' : '') +
+      '</div>';
+  }
+  function ligarAbas(raiz) {
+    if (!raiz) return;
+    raiz.addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('.project__abas button[data-aba]');
+      if (!b) return;
+      var abrir = b.getAttribute('aria-expanded') !== 'true';
+      // uma aberta por vez
+      Array.prototype.forEach.call(raiz.querySelectorAll('.project__abas button'), function (x) {
+        var essa = x === b && abrir;
+        x.setAttribute('aria-expanded', String(essa));
+        raiz.classList.toggle('aba-' + x.getAttribute('data-aba'), essa);
+      });
+    });
+  }
+
   // liga os botões do filtro (delegado em `raiz`, que pode ter o conteúdo redesenhado) à sequência
   // `track`: marca data-filtro na sequência (o CSS esconde o resto), volta ao início e avisa `aoMudar`
   function ligarFiltro(raiz, track, aoMudar) {
@@ -142,6 +169,11 @@
       var v = b.getAttribute('data-filtro');
       if (v) track.setAttribute('data-filtro', v); else track.removeAttribute('data-filtro');
       Array.prototype.forEach.call(b.parentNode.querySelectorAll('button'), function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+      // celular: o botão "Mostrar" mostra a escolha, e o filtro recolhe
+      var valor = raiz.querySelector('.project__abas-valor');
+      if (valor) valor.textContent = b.textContent;
+      var aba = raiz.querySelector('.project__abas button[data-aba="filtro"]');
+      if (aba && aba.getAttribute('aria-expanded') === 'true') { aba.setAttribute('aria-expanded', 'false'); raiz.classList.remove('aba-filtro'); }
       track.scrollLeft = 0;
       if (aoMudar) aoMudar(v);
     });
@@ -265,6 +297,8 @@
     meta: meta,
     filtro: filtro,
     ligarFiltro: ligarFiltro,
+    abas: abas,
+    ligarAbas: ligarAbas,
     titulo: titulo,
     spreads: spreads,
     itemGaleria: itemGaleria,
