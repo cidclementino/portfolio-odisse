@@ -427,7 +427,8 @@ html:not(.lang-en) .nav__idioma [data-idioma="pt"],
   html:not(.vista-grade) .gallery__row:hover .gallery__info,
   html:not(.vista-grade) .gallery__row:focus-visible .gallery__info,
   html:not(.vista-grade) .gallery__row.is-collapsing .gallery__info,
-  html:not(.vista-grade) .gallery__row.is-settled .gallery__info { opacity: 1; }
+  html:not(.vista-grade) .gallery__row.is-settled .gallery__info,
+  html:not(.vista-grade) .gallery__row.is-voltando .gallery__info { opacity: 1; }
 }
 /* busca do topo: projetos fora do filtro somem da lista */
 .gallery__item.is-filtrado { display: none; }
@@ -512,6 +513,9 @@ html:not(.lang-en) .nav__idioma [data-idioma="pt"],
 .gallery__panel.is-open {
   height: min(680px, 76vh);
 }
+/* fechando: o conteúdo some enquanto a faixa encolhe (gallery.js → closeProject) */
+.gallery__panel .panel__inner { transition: opacity 0.22s ease; }
+.gallery__panel.is-fechando .panel__inner { opacity: 0; }
 
 .panel__inner { display: flex; height: 100%; color: var(--escuro); position: relative; overflow: hidden; }
 .panel__sidebar {

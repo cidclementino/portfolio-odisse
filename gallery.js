@@ -345,6 +345,8 @@ document.addEventListener('DOMContentLoaded', function () {
       var pn = it.querySelector('.gallery__panel');
       if (!pn || !pn.classList.contains('is-open')) return;
       var rw = it.querySelector('.gallery__row');
+      it._fechando = false;
+      pn.style.height = ''; pn.style.transition = ''; pn.classList.remove('is-fechando');
       tirarDoEndereco(it.getAttribute('data-slug'));
       rw.setAttribute('aria-expanded', 'false');
       rw.appendChild(it._info);
@@ -435,36 +437,76 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   }
 
+  // Fechar o projeto — o inverso da abertura, em duas fases e sem saltos:
+  //   1. a faixa encolhe até a altura da linha do projeto, com o conteúdo dela sumindo em fade;
+  //   2. a faixa dá lugar à linha (troca de mesma altura, a página não se mexe): o título desliza da
+  //      barra lateral de volta ao lado da capa (do ponto exato onde estava) e a capa surge no lugar
+  //      dela, com um leve deslize — sem atravessar a borda da linha.
+  // Quem fecha outro projeto para abrir um novo (fecharOutros) usa o mesmo caminho: a página só muda
+  // de altura na fase 1, aos poucos, e a rolagem que leva ao projeto novo compensa.
+  var FECHAR_ENCOLHE_MS = 340;
   function closeProject(row, panel, info, thumb, semHistorico) {
+    var item = row.closest('.gallery__item');
+    if (item._fechando) return;
     row.setAttribute('aria-expanded', 'false');
-    if (!semHistorico) tirarDoEndereco(row.closest('.gallery__item').getAttribute('data-slug'));
-    var isMobile = window.innerWidth <= 640;
+    if (!semHistorico) tirarDoEndereco(item.getAttribute('data-slug'));
+    var reduzir = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    // traz o título de volta pra linha ANTES de fechar/limpar o painel
-    // (senão ele seria destruído junto com o resto do conteúdo buscado)
-    row.appendChild(info);
-
-    closePanel(panel);
-    row.classList.remove('is-settled');
-
-    if (isMobile) {
-      row.classList.remove('is-collapsing');
+    // celular, menos movimento, ou projeto que nem terminou de abrir: fecha direto
+    if (window.innerWidth <= 640 || reduzir || !panel.classList.contains('is-revealed') || !panel.contains(info)) {
+      row.appendChild(info);
+      closePanel(panel);
+      row.classList.remove('is-settled', 'is-collapsing');
+      info.style.transform = ''; thumb.style.transform = '';
       return;
     }
 
-    requestAnimationFrame(function () {
-      var rowRect = row.getBoundingClientRect();
-      var infoRect = info.getBoundingClientRect();
-      var deltaX = infoRect.left - rowRect.left;
-      var move = 'translateX(-' + deltaX + 'px)';
-      info.style.transition = 'none'; info.style.transform = move;
-      thumb.style.transition = 'none'; thumb.style.transform = move;
-      requestAnimationFrame(function () {
-        row.classList.remove('is-collapsing');
-        info.style.transition = ''; info.style.transform = '';
-        thumb.style.transition = ''; thumb.style.transform = '';
-      });
-    });
+    // ---- fase 1: a faixa encolhe até a altura que a linha vai ter
+    item._fechando = true;
+    if (panel._desligar) { panel._desligar(); panel._desligar = null; }
+    var alturaLinha = Math.round(Math.min(560, row.clientWidth * 0.62) * 0.75);
+    panel.style.transition = 'none';
+    panel.style.height = panel.offsetHeight + 'px';
+    void panel.offsetHeight;
+    panel.classList.add('is-fechando');
+    panel.style.transition = 'height ' + FECHAR_ENCOLHE_MS + 'ms cubic-bezier(.4,0,.2,1)';
+    panel.style.height = alturaLinha + 'px';
+
+    window.setTimeout(function () {
+      if (!item._fechando) return; // fechado de outro jeito no meio do caminho (fecharJa)
+      // ---- fase 2: troca a faixa pela linha, na mesma altura
+      var de = info.getBoundingClientRect();
+      var antes = row.offsetHeight + panel.offsetHeight;
+      row.appendChild(info);
+      row.classList.remove('is-settled');           // a capa volta ao layout (ainda transparente)
+      closePanel(panel);
+      panel.style.transition = 'none';
+      panel.style.height = Math.max(0, antes - row.offsetHeight) + 'px'; // sobra (se houver) some aos poucos
+      void panel.offsetHeight;
+      panel.style.transition = 'height 0.25s ease';
+      panel.style.height = '0px';
+
+      // título: do ponto onde estava na barra lateral até o lugar dele na linha
+      var para = info.getBoundingClientRect();
+      info.style.transition = 'none';
+      info.style.transform = 'translate(' + (de.left - para.left) + 'px,' + (de.top - para.top) + 'px)';
+      thumb.style.transition = 'none';
+      thumb.style.transform = 'translateX(-28px)';
+      void info.offsetWidth;
+      info.style.transition = ''; info.style.transform = '';
+      thumb.style.transition = ''; thumb.style.transform = '';
+      row.classList.remove('is-collapsing');         // a capa surge (opacidade, CSS)
+      // o título fica visível enquanto volta; depois some como os outros (aparece ao pousar na capa)
+      row.classList.add('is-voltando');
+      window.setTimeout(function () { row.classList.remove('is-voltando'); }, 900);
+      item._fechando = false;
+
+      window.setTimeout(function () {
+        if (panel.classList.contains('is-open')) return;
+        panel.style.height = ''; panel.style.transition = '';
+        panel.classList.remove('is-fechando');
+      }, 300);
+    }, FECHAR_ENCOLHE_MS);
   }
 
   function closePanel(panel) {
@@ -539,7 +581,7 @@ document.addEventListener('DOMContentLoaded', function () {
   function fecharFora(item) {
     var pn = item.querySelector('.gallery__panel');
     var rw = item.querySelector('.gallery__row');
-    if (!pn || !rw || !pn.classList.contains('is-open')) return;
+    if (!pn || !rw || !pn.classList.contains('is-open') || item._fechando) return;
     tirarDoEndereco(item.getAttribute('data-slug'));
     var acima = pn.getBoundingClientRect().bottom <= 0;
     var antes = item.offsetHeight;
