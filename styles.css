@@ -513,17 +513,14 @@ html:not(.lang-en) .nav__idioma [data-idioma="pt"],
 .gallery__panel.is-open {
   height: min(680px, 76vh);
 }
-/* fechando (gallery.js → closeProject): a capa corre por cima da faixa recolhendo as imagens; a ficha,
-   o filtro, o botão de fechar e os pontinhos somem; o título fica acima de tudo */
-.panel__capa { position: absolute; z-index: 4; transform-origin: 0 0; pointer-events: none; overflow: hidden; background: var(--vazio); }
+/* fechando (gallery.js → closeProject): a capa (no tamanho final) entra pela esquerda por cima da faixa;
+   a ficha, o filtro, o botão de fechar e os pontinhos somem no início */
+.panel__capa { position: fixed; z-index: 20; pointer-events: none; overflow: hidden; background: var(--vazio); }
 .panel__capa img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .gallery__panel.is-revealed.is-fechando .panel__sidebar .project__meta,
 .gallery__panel.is-revealed.is-fechando .panel__sidebar .project__filtro,
 .gallery__panel.is-revealed.is-fechando .panel__sidebar .panel__fechar,
 .gallery__panel.is-fechando .panel__dots { opacity: 0; transition: opacity 0.16s ease; }
-.gallery__panel.is-fechando .panel__sidebar { overflow: visible; z-index: 5; position: relative; }
-
-.gallery__info.is-cruzando { position: relative; z-index: 6; }
 
 .panel__inner { display: flex; height: 100%; color: var(--escuro); position: relative; overflow: hidden; }
 .panel__sidebar {

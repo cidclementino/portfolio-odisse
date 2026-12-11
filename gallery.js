@@ -348,8 +348,8 @@ document.addEventListener('DOMContentLoaded', function () {
       it._fechando = false;
       if (pn.getAnimations) pn.getAnimations({ subtree: true }).forEach(function (an) { an.cancel(); });
       if (it._info.getAnimations) it._info.getAnimations().forEach(function (an) { an.cancel(); });
-      it._info.classList.remove('is-cruzando');
-      var cp = pn.querySelector('.panel__capa'); if (cp) cp.remove();
+      document.querySelectorAll('.panel__capa').forEach(function (cp) { cp.remove(); });
+      var rv = pn.querySelector('.panel__reveal'); if (rv) rv.style.clipPath = '';
       pn.style.height = ''; pn.style.transition = ''; pn.classList.remove('is-fechando');
       tirarDoEndereco(it.getAttribute('data-slug'));
       rw.setAttribute('aria-expanded', 'false');
@@ -441,28 +441,26 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   }
 
-  // Fechar o projeto — a capa recolhe a sequência, como quem empilha um baralho:
-  //   a capa surge no começo da faixa, do tamanho das imagens dela, e corre para a direita até o seu
-  //   lugar na lista, diminuindo até o tamanho da linha; as imagens por onde ela passa ficam por baixo
-  //   dela (somem atrás da capa) e as que restam à direita somem em fade no fim. A faixa encolhe junto,
-  //   até a altura da linha, e no fim dá lugar à linha na mesma altura (a página não salta).
-  //   O título sai da barra lateral e vai para o lado da capa, invisível enquanto cruza a capa: só
-  //   aparece depois de passar da metade dela.
-  var FECHAR_MS = 680;
-  var FECHAR_CURVA = 'cubic-bezier(.45,0,.2,1)';
+  // Fechar o projeto — o movimento original (a capa, já no tamanho final, entra pela esquerda junto com
+  // o título, como se o título a empurrasse até o lugar dela), com três ajustes:
+  //   · a faixa encolhe até a altura da capa durante o movimento e só então dá lugar à linha, na mesma
+  //     altura — antes a linha voltava inteira de uma vez e empurrava a faixa para baixo;
+  //   · a capa recolhe a sequência: o que fica à esquerda dela some (por baixo dela, como um baralho
+  //     sendo empilhado) e o que resta à direita some em fade na segunda metade;
+  //   · o título sai do ponto exato onde estava na barra lateral e só aparece na segunda metade.
+  var FECHAR_MS = 520;
+  var FECHAR_CURVA = 'cubic-bezier(.4,0,.2,1)';
   function closeProject(row, panel, info, thumb, semHistorico) {
     var item = row.closest('.gallery__item');
     if (item._fechando) return;
     row.setAttribute('aria-expanded', 'false');
     if (!semHistorico) tirarDoEndereco(item.getAttribute('data-slug'));
     var reduzir = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var inner = panel.querySelector('.panel__inner');
     var reveal = panel.querySelector('.panel__reveal');
-    var sidebar = panel.querySelector('.panel__sidebar');
     var capaImg = thumb.querySelector('img');
 
     // celular, menos movimento, sem animação no navegador ou projeto que nem terminou de abrir: fecha direto
-    if (window.innerWidth <= 640 || reduzir || !inner || !reveal || !sidebar || !capaImg || !inner.animate ||
+    if (window.innerWidth <= 640 || reduzir || !reveal || !capaImg || !panel.animate ||
         !panel.classList.contains('is-revealed') || !panel.contains(info)) {
       row.appendChild(info);
       closePanel(panel);
@@ -474,97 +472,76 @@ document.addEventListener('DOMContentLoaded', function () {
     item._fechando = true;
     if (panel._desligar) { panel._desligar(); panel._desligar = null; }
 
-    // geometria, em coordenadas da faixa (que começa no mesmo x e y da linha): o lugar final da capa
-    // na linha e o ponto de partida — entrando pela borda esquerda, do tamanho das imagens da faixa
-    var alturaFaixa = panel.offsetHeight;
-    var larguraLinha = row.clientWidth;
-    var fimW = Math.min(560, larguraLinha * 0.62), fimH = fimW * 0.75;
-    var fimX = (larguraLinha - fimW) / 2;
-    var escala = alturaFaixa / fimH, iniW = fimW * escala;
-    var iniX = -iniW * 0.55;
-    var base = inner.getBoundingClientRect();
+    // onde a capa e o título terminam: medidos na própria linha (refeita por um instante, sem pintar)
+    row.classList.remove('is-settled');
+    thumb.style.transform = '';
+    var fimCapa = thumb.getBoundingClientRect();
+    var alturaLinha = row.offsetHeight;
+    row.classList.add('is-settled');
+    var de = info.getBoundingClientRect();
+    var paraX = fimCapa.right + 24, paraY = fimCapa.top + 2; // título: coluna da direita, 24 px de respiro
+    var dx = paraX - de.left; // a capa percorre a mesma distância que o título
 
-    // a capa que corre por cima da faixa
+    // a capa, no tamanho final, entrando pela esquerda (acima da faixa)
     var capa = document.createElement('div');
     capa.className = 'panel__capa';
-    capa.style.cssText = 'left:' + fimX + 'px;top:0;width:' + fimW + 'px;height:' + fimH + 'px';
+    capa.style.cssText = 'left:' + fimCapa.left + 'px;top:' + fimCapa.top + 'px;width:' + fimCapa.width + 'px;height:' + fimCapa.height + 'px';
     capa.innerHTML = '<img alt="" src="' + (capaImg.currentSrc || capaImg.src) + '">';
-    inner.appendChild(capa);
-    var animCapa = capa.animate([
-      { transform: 'translate(' + (iniX - fimX) + 'px,0) scale(' + escala + ')', opacity: 0 },
-      { opacity: 1, offset: 0.18 },
-      { transform: 'none', opacity: 1 },
-    ], { duration: FECHAR_MS, easing: FECHAR_CURVA, fill: 'both' });
+    document.body.appendChild(capa);
+    var animCapa = capa.animate([{ transform: 'translateX(' + (-dx) + 'px)' }, { transform: 'none' }],
+      { duration: FECHAR_MS, easing: FECHAR_CURVA, fill: 'both' });
 
-    // o baralho: cada imagem/texto à vista na faixa converge para debaixo da capa, encolhendo até
-    // caber nela — da esquerda para a direita (as mais à esquerda são recolhidas primeiro)
-    var visiveis = Array.prototype.filter.call(reveal.querySelectorAll('.spread'), function (sp) {
-      var r = sp.getBoundingClientRect();
-      return r.width && r.right > base.left && r.left < base.right;
-    });
-    var x0 = visiveis.length ? visiveis[0].getBoundingClientRect().left : 0;
-    var x1 = visiveis.length ? visiveis[visiveis.length - 1].getBoundingClientRect().left : 0;
-    visiveis.forEach(function (sp) {
-      var r = sp.getBoundingClientRect();
-      var e = Math.min(fimW / r.width, fimH / r.height);
-      var alvoX = base.left + fimX + (fimW - r.width * e) / 2, alvoY = base.top + (fimH - r.height * e) / 2;
-      var atraso = x1 > x0 ? (r.left - x0) / (x1 - x0) * FECHAR_MS * 0.22 : 0;
-      sp.style.transformOrigin = '0 0';
-      sp.animate([
-        { transform: 'none', opacity: 1 },
-        { opacity: 1, offset: 0.75 },
-        { transform: 'translate(' + (alvoX - r.left) + 'px,' + (alvoY - r.top) + 'px) scale(' + e + ')', opacity: 0 },
-      ], { duration: FECHAR_MS - atraso, delay: atraso, easing: FECHAR_CURVA, fill: 'both' });
-    });
+    // a sequência: o que fica à esquerda da capa some por baixo dela; o resto some na segunda metade
+    // (a borda vem do progresso da própria animação da capa, no mesmo quadro — medir a capa na tela
+    // atrasaria um quadro e deixaria uma fresta à esquerda dela)
+    var revealEsq = reveal.getBoundingClientRect().left;
+    function recolher() {
+      if (!item._fechando) return;
+      var pr = animCapa.effect.getComputedTiming().progress || 0;
+      var x = fimCapa.left - dx * (1 - pr) - revealEsq + 12;
+      reveal.style.clipPath = 'inset(0 0 0 ' + Math.max(0, x) + 'px)';
+      requestAnimationFrame(recolher);
+    }
+    recolher();
+    reveal.animate([{ opacity: 1 }, { opacity: 1, offset: 0.5 }, { opacity: 0 }], { duration: FECHAR_MS, fill: 'both' });
     panel.classList.add('is-fechando'); // ficha, filtro, botão de fechar e pontinhos somem (CSS)
 
-    // a faixa encolhe até a altura da linha, junto com a capa
+    // a faixa encolhe até a altura da capa
+    var alturaFaixa = panel.offsetHeight;
     panel.style.height = alturaFaixa + 'px';
-    panel.animate([{ height: alturaFaixa + 'px' }, { height: fimH + 'px' }], { duration: FECHAR_MS, easing: FECHAR_CURVA, fill: 'both' });
+    panel.animate([{ height: alturaFaixa + 'px' }, { height: alturaLinha + 'px' }], { duration: FECHAR_MS, easing: FECHAR_CURVA, fill: 'both' });
 
-    // o título: da barra lateral até o lado da capa (na linha: coluna da direita, 24 px de respiro),
-    // invisível enquanto cruza a capa — aparece depois de passar da metade dela
-    var de = info.getBoundingClientRect();
-    var linhaR = row.getBoundingClientRect();
-    var paraX = linhaR.left + fimX + fimW + 24, paraY = linhaR.top + 2;
-    var meio = Math.min(0.95, Math.max(0, (linhaR.left + fimX + fimW / 2 - de.left) / Math.max(1, paraX - de.left)));
-    info.classList.add('is-cruzando');
+    // o título: da barra lateral até o lado da capa, junto com ela; aparece na segunda metade
     var animInfo = info.animate([
       { transform: 'none', opacity: 0 },
-      { opacity: 0, offset: meio },
-      { transform: 'translate(' + (paraX - de.left) + 'px,' + (paraY - de.top) + 'px)', opacity: 1 },
+      { opacity: 0, offset: 0.5 },
+      { transform: 'translate(' + dx + 'px,' + (paraY - de.top) + 'px)', opacity: 1 },
     ], { duration: FECHAR_MS, easing: FECHAR_CURVA, fill: 'both' });
 
     window.setTimeout(function () {
-      if (!item._fechando) return; // fechado de outro jeito no meio do caminho (fecharJa)
+      if (!item._fechando) { capa.remove(); return; } // fechado de outro jeito no meio do caminho (fecharJa)
       // troca a faixa pela linha, na mesma altura: a capa de verdade aparece onde a que correu parou
-      var antes = row.offsetHeight + panel.offsetHeight;
-      thumb.style.transition = 'none'; thumb.style.transform = '';
-      info.style.transition = 'none';
+      thumb.style.transition = 'none'; info.style.transition = 'none';
       row.appendChild(info);
       animInfo.cancel();
-      info.classList.remove('is-cruzando');
       row.classList.remove('is-settled', 'is-collapsing');
       row.classList.add('is-voltando'); // o título fica um instante e depois some (volta ao pousar na capa)
-      void row.offsetHeight;
-      thumb.style.transition = ''; info.style.transition = '';
-      window.setTimeout(function () { row.classList.remove('is-voltando'); }, 700);
-
       closePanel(panel);
       panel.getAnimations({ subtree: true }).forEach(function (an) { an.cancel(); });
+      reveal.style.clipPath = '';
+      panel.style.transition = 'none';
+      panel.style.height = '0px';
+      void row.offsetHeight;
+      thumb.style.transition = ''; info.style.transition = '';
       animCapa.cancel();
       capa.remove();
-      var sobra = Math.max(0, antes - row.offsetHeight);
-      panel.style.height = sobra + 'px';
-      void panel.offsetHeight;
-      panel.style.transition = sobra ? 'height 0.2s ease' : 'none';
-      panel.style.height = '0px';
       item._fechando = false;
+      window.setTimeout(function () { row.classList.remove('is-voltando'); }, 700);
       window.setTimeout(function () {
         if (panel.classList.contains('is-open')) return;
         panel.style.height = ''; panel.style.transition = '';
         panel.classList.remove('is-fechando');
-      }, 260);
+      }, 60);
     }, FECHAR_MS);
   }
 
