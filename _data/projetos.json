@@ -190,8 +190,11 @@
     "titulo_en": "",
     "local": "João Pessoa, Brasil",
     "local_en": "João Pessoa, Brazil",
-    "atualizado": "2026-11-14T02:55:52.542Z",
+    "atualizado": "2026-12-11T01:54:22.857Z",
     "imagens": [
+      {
+        "url": "https://site-odisse.reservaprojectbasework.workers.dev/img/2af39c4737404195-m"
+      },
       {
         "url": "https://site-odisse.reservaprojectbasework.workers.dev/img/5cc0f9239a3a48c8-m"
       }
