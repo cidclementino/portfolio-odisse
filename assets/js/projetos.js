@@ -208,7 +208,28 @@
       '</div></div>';
   }
 
+  // ---- roda do mouse e trackpad (gallery.js e project.js)
+  // Mouse comum: "cliques" discretos (em linhas, ou múltiplos de 120 no wheelDelta); trackpad: muitos
+  // eventos pequenos, seguidos da inércia. A decisão vale para o gesto inteiro (ver gesto()).
+  var roda = {
+    mouse: function (e) {
+      if (e.deltaMode === 1 || e.deltaMode === 2) return true;
+      var w = e.wheelDeltaY;
+      if (typeof w === 'number' && w !== 0 && !e.deltaX) return Math.abs(w) % 120 === 0;
+      return !e.deltaX && Math.abs(e.deltaY) >= 50 && Math.round(e.deltaY) === e.deltaY;
+    },
+    // delta em px (Firefox pode mandar em linhas ou páginas)
+    px: function (d, e) { return e.deltaMode === 1 ? d * 40 : e.deltaMode === 2 ? d * window.innerHeight : d; },
+    // gesto = eventos sem pausa maior que `pausa` ms (no trackpad, inclui a inércia).
+    // Devolve uma função que, chamada a cada evento, diz se ele começa um gesto novo.
+    gesto: function (pausa) {
+      var ultimo = 0;
+      return function () { var t = performance.now(), novo = t - ultimo > pausa; ultimo = t; return novo; };
+    },
+  };
+
   O.projetos = {
+    roda: roda,
     lista: function () { return pegar('/api/projetos'); },
     projeto: function (slug) { return pegar('/api/projetos/' + encodeURIComponent(slug)); },
     // projeto oculto aberto pelo link de prévia (sem guardar no navegador)

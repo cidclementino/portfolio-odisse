@@ -171,3 +171,16 @@ worker/                API Cloudflare Worker + KV
 - Palavra **ODISSE** no topo e no rodapé, **selo da mão** no rodapé e no favicon.
 - **Pontos dos cantos**: quatro, centrados na margem lateral, alinhados à
   marca do cabeçalho (topo) e à mesma distância da base. Ardósia sobre fundo claro, claros sobre imagem ou fundo escuro.
+
+## Home: projeto aberto e rolagem (computador)
+
+- Com um projeto aberto na lista, a roda rola a página até a faixa do projeto chegar ao centro da tela
+  e para ali (encaixe); a partir daí, a roda move a sequência. Afastando-se do projeto, ou no centro sem
+  nada a ver naquela direção, a página rola livre.
+- Cada gesto tem um destino só (no trackpad, a inércia faz parte do gesto): o que encaixou não mexe no
+  projeto, e o que chegou ao fim da sequência não vaza para a página.
+- Mouse comum: cada clique da roda leva ao item seguinte, centralizado (também na página do projeto);
+  trackpad: rolagem contínua. Trackpad de lado e Shift + roda movem o projeto em qualquer posição.
+- Projeto no centro: os pontinhos da base ganham contraste. Projeto que sai inteiro da tela recolhe
+  sozinho, sem mexer no que está à vista.
+- Código: `gallery.js` (wirePanel), `project.js` e `Odisse.projetos.roda` em `assets/js/projetos.js`.

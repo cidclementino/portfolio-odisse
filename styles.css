@@ -599,6 +599,10 @@ html:not(.lang-en) .nav__idioma [data-idioma="pt"],
   cursor: pointer;
 }
 .panel__dots button.is-active { background: var(--slate); }
+.panel__dots button { transition: background-color 0.25s ease, transform 0.25s ease; }
+/* projeto no centro da tela — a roda move a sequência: os pontinhos ganham contraste */
+.gallery__panel.is-no-centro .panel__dots button { background: rgba(26,26,26,0.38); }
+.gallery__panel.is-no-centro .panel__dots button.is-active { background: var(--escuro); transform: scale(1.25); }
 .panel__dots button:hover { background: var(--slate); }
 .panel__loading, .panel__error {
   padding: 32px;

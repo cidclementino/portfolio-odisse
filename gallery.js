@@ -322,6 +322,11 @@ document.addEventListener('DOMContentLoaded', function () {
         // recria, não duplica; os metadados entram logo depois dele
         sidebar.insertBefore(info, sidebar.firstChild);
         panel.classList.add('is-revealed');
+        // aberto já perto do fim da lista, a página só ganha altura para centralizá-lo agora
+        var pr = panel.getBoundingClientRect();
+        if (Math.abs(pr.top + pr.height / 2 - window.innerHeight / 2) > 16) {
+          seguir(panel, function () { return Math.max(64, (window.innerHeight - panel.offsetHeight) / 2); }, 420);
+        }
         if (teclado) {
           var trilha = panel.querySelector('.panel__spreads');
           if (trilha) trilha.focus({ preventScroll: true });
@@ -362,6 +367,7 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
   function closePanel(panel) {
+    if (panel._desligar) { panel._desligar(); panel._desligar = null; }
     if (panel._registro) { panel._registro.fim(); panel._registro = null; }
     panel.classList.remove('is-open', 'is-revealed');
     // limpa o conteúdo só depois da transição, pra não cortar a animação
@@ -426,6 +432,29 @@ document.addEventListener('DOMContentLoaded', function () {
     return spreadCenter - (viewportCenter - trackRect.left);
   }
 
+  // Projeto aberto que saiu inteiro da tela (a pessoa seguiu rolando a página): recolhe na hora,
+  // sem animação. Se ele estava acima da tela, compensa a rolagem pelo tanto que a linha encolheu —
+  // o que está na tela não se mexe.
+  function fecharFora(item) {
+    var pn = item.querySelector('.gallery__panel');
+    var rw = item.querySelector('.gallery__row');
+    if (!pn || !rw || !pn.classList.contains('is-open')) return;
+    var acima = pn.getBoundingClientRect().bottom <= 0;
+    var antes = item.offsetHeight;
+    var html = document.documentElement;
+    html.style.overflowAnchor = 'none'; // a compensação é feita aqui (o navegador não soma a dele)
+    pn.style.transition = 'none';
+    rw.setAttribute('aria-expanded', 'false');
+    rw.appendChild(item._info);
+    closePanel(pn);
+    rw.classList.remove('is-settled', 'is-collapsing');
+    item._info.style.transform = ''; item._thumb.style.transform = '';
+    if (acima) rolarJa(item.offsetHeight - antes);
+    void pn.offsetHeight;
+    pn.style.transition = '';
+    html.style.overflowAnchor = '';
+  }
+
   function wirePanel(panel) {
     var track = panel.querySelector('.panel__spreads');
     var dotsWrap = panel.querySelector('.panel__dots');
@@ -478,17 +507,128 @@ document.addEventListener('DOMContentLoaded', function () {
       if (panel._registro) panel._registro.sequencia(current + 1, spreads.length);
     }
 
-    track.addEventListener('wheel', function (e) {
-      if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
-        var atStart = track.scrollLeft <= 0;
-        var atEnd = track.scrollLeft >= track.scrollWidth - track.clientWidth - 1;
-        // já chegou na ponta na direção em que o usuário está rolando?
-        // então devolve o scroll pra página, não captura
-        if ((e.deltaY < 0 && atStart) || (e.deltaY > 0 && atEnd)) return;
+    // ---- roda do mouse / trackpad sobre o projeto aberto
+    // A página rola até a faixa do projeto chegar ao centro da tela e para ali (encaixe); só então a
+    // roda passa a mover a sequência. Cada gesto (eventos sem pausa — no trackpad, inclui a inércia)
+    // tem um destino só: o gesto que encaixou não mexe no projeto, e o que chegou ao fim da sequência
+    // não vaza para a página — para seguir é preciso um gesto novo. Afastando-se do projeto, ou sem
+    // projeto no centro sem nada a ver naquela direção, a página rola livre. Mouse comum: cada clique da roda leva ao item
+    // seguinte, centralizado; trackpad: rolagem contínua. Trackpad de lado e Shift + roda movem o
+    // projeto em qualquer posição.
+    var inner = panel.querySelector('.panel__inner');
+    var TOL = 14; // px: dentro disso, o projeto está no centro
+    var novoGesto = P.roda.gesto(200);
+    var modo = null;     // 'projeto' | 'aproximar' | 'parado' | 'livre' — decidido no início do gesto
+    var mouse = false;
+    var alvoY = null, tAlvoY = 0;     // mouse: destino da rolagem suave da página já em curso
+    var alvoIdx = null, tAlvoIdx = 0; // mouse: item para onde a sequência já está indo
+
+    // quanto a página ainda precisa rolar para o centro da faixa chegar ao centro da tela (positivo: a
+    // faixa está abaixo). Limitado ao que a página consegue rolar — no primeiro e no último projeto da
+    // lista o "centro" é o mais perto dele que a página chega.
+    function desvio() {
+      var r = panel.getBoundingClientRect();
+      var off = r.top + r.height / 2 - window.innerHeight / 2;
+      var max = document.documentElement.scrollHeight - window.innerHeight - window.scrollY;
+      return Math.max(-window.scrollY, Math.min(max, off));
+    }
+    function indiceAtual() {
+      if (alvoIdx !== null && performance.now() - tAlvoIdx < 700) return alvoIdx;
+      var c = track.scrollLeft + track.clientWidth / 2, melhor = Infinity, idx = 0;
+      spreads.forEach(function (s, i) {
+        var d = Math.abs(s.offsetLeft + s.offsetWidth / 2 - c);
+        if (d < melhor) { melhor = d; idx = i; }
+      });
+      return idx;
+    }
+    function temEspaco(dir) {
+      if (mouse) { var i = indiceAtual(); return dir > 0 ? i < spreads.length - 1 : i > 0; }
+      return dir > 0 ? track.scrollLeft < track.scrollWidth - track.clientWidth - 1 : track.scrollLeft > 1;
+    }
+    function moverProjeto(d, dir) {
+      if (!mouse) { track.scrollLeft += d; return; }
+      var i = Math.max(0, Math.min(spreads.length - 1, indiceAtual() + dir));
+      alvoIdx = i; tAlvoIdx = performance.now();
+      if (spreads[i]) track.scrollTo({ left: centerScrollFor(track, spreads[i]), behavior: 'smooth' });
+    }
+    // depois do encaixe, o resto do gesto é absorvido também fora da faixa (com a página parada, o
+    // cursor pode ter ficado acima ou abaixo dela)
+    function segurarGesto() {
+      var ultimo = performance.now();
+      function absorver(e) {
+        var t = performance.now();
+        if (t - ultimo > 200 || e.ctrlKey) { window.removeEventListener('wheel', absorver, true); return; }
+        ultimo = t;
         e.preventDefault();
-        track.scrollLeft += e.deltaY;
       }
+      window.addEventListener('wheel', absorver, { capture: true, passive: false });
+    }
+    // rola a página em direção ao projeto; se o passo chegaria ao centro (ou passaria dele), para
+    // exatamente no centro e o resto do gesto é absorvido
+    function aproximar(d) {
+      var off = desvio();
+      var aCaminho = mouse && alvoY !== null && performance.now() - tAlvoY < 450 ? alvoY - window.scrollY : 0;
+      var falta = off - aCaminho;
+      if ((d > 0) === (falta > 0) && Math.abs(d) >= Math.abs(falta) - TOL) {
+        alvoY = null;
+        modo = 'parado';
+        segurarGesto();
+        if (mouse) window.scrollTo({ top: window.scrollY + off, behavior: 'smooth' }); else rolarJa(off);
+        return;
+      }
+      if (mouse) {
+        alvoY = window.scrollY + aCaminho + d; tAlvoY = performance.now();
+        window.scrollTo({ top: alvoY, behavior: 'smooth' });
+      } else rolarJa(d);
+    }
+
+    if (inner) inner.addEventListener('wheel', function (e) {
+      if (!panel.classList.contains('is-revealed') || e.ctrlKey) return; // Ctrl + roda = zoom
+      var dx = e.deltaX, dy = e.deltaY;
+      if (e.shiftKey && !dx) { dx = dy; dy = 0; }
+      var inicio = novoGesto();
+      if (inicio) { mouse = P.roda.mouse(e); modo = null; }
+      // de lado (trackpad, Shift + roda): sempre o projeto, esteja onde estiver
+      if (Math.abs(dx) > Math.abs(dy)) {
+        e.preventDefault();
+        if (mouse) moverProjeto(0, dx > 0 ? 1 : -1); else track.scrollLeft += P.roda.px(dx, e);
+        return;
+      }
+      if (!dy) return;
+      var dir = dy > 0 ? 1 : -1;
+      if (inicio || !modo) {
+        var off = desvio();
+        if (Math.abs(off) <= TOL) modo = temEspaco(dir) ? 'projeto' : 'livre';
+        // chegando ao projeto (de cima ou de baixo): encaixa, desde que a sequência tenha o que rolar
+        else modo = (off > 0) === (dir > 0) && track.scrollWidth > track.clientWidth + 1 ? 'aproximar' : 'livre';
+      }
+      if (modo === 'livre') return; // a página rola normalmente
+      e.preventDefault();
+      if (modo === 'parado') return;
+      if (modo === 'aproximar') return aproximar(P.roda.px(dy, e));
+      if (temEspaco(dir)) moverProjeto(P.roda.px(dy, e), dir); // no fim da sequência, o resto do gesto é absorvido
     }, { passive: false });
+
+    // projeto no centro (a roda move a sequência): os pontinhos da base ganham contraste
+    function marcarCentro() { panel.classList.toggle('is-no-centro', Math.abs(desvio()) <= TOL + 2); }
+    window.addEventListener('scroll', marcarCentro, { passive: true });
+    window.addEventListener('resize', marcarCentro);
+    // saiu inteiro da tela: recolhe (salvo se o foco do teclado está dentro dele)
+    var obs = 'IntersectionObserver' in window ? new IntersectionObserver(function (en) {
+      var item = panel.closest('.gallery__item');
+      if (en[0].isIntersecting || !item || !panel.classList.contains('is-revealed') || item._abrindo) return;
+      if (panel.contains(document.activeElement)) return;
+      fecharFora(item);
+    }) : null;
+    // só depois que o projeto termina de abrir (antes disso o painel ainda está crescendo)
+    var tObs = window.setTimeout(function () { if (obs) obs.observe(panel); marcarCentro(); }, 900);
+    panel._desligar = function () {
+      window.clearTimeout(tObs);
+      window.removeEventListener('scroll', marcarCentro);
+      window.removeEventListener('resize', marcarCentro);
+      if (obs) obs.disconnect();
+      panel.classList.remove('is-no-centro');
+    };
 
     track.addEventListener('scroll', updateActiveDot, { passive: true });
 
