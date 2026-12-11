@@ -1,6 +1,6 @@
 # Odisse — site institucional (odisse.com.br)
 
-Site em **Jekyll** no GitHub Pages, com os **projetos na nuvem**: a lista,
+Site em **Jekyll** no GitHub Pages (publicado pelo GitHub Actions), com os **projetos na nuvem**: a lista,
 a ordem, os textos e as imagens ficam numa API própria na Cloudflare
 (Worker + KV, a mesma solução do Universo em `marketing-odisse`) e são
 geridos pelo painel **odisse.com.br/admin/**, protegido por senha.
@@ -46,8 +46,7 @@ Menu: **Projetos · Notícias · Páginas** | **Métricas · Ajustes** (detalhes
   reserva (se o Universo não responder; e a foto antiga enquanto não houver foto no Universo).
 - Nos textos: Enter quebra a linha, linha em branco abre parágrafo,
   `[texto](https://…)` vira link, `**texto**` vira negrito.
-- Enquanto uma página nunca foi salva pelo painel, o site mostra a versão
-  de `_data/paginas.json`; depois do primeiro Salvar, vale a da nuvem.
+- O que vale é sempre a versão da nuvem (Sobre, Contato e Privacidade já foram salvas pelo painel).
 
 **Métricas**
 - Visitantes, páginas vistas, projetos abertos, tempo médio, cliques de
@@ -74,13 +73,18 @@ KV `SITE_ODISSE`. Precisa de três secrets no repositório, mais um opcional
 | `SITE_SENHA` | a senha do painel |
 | `GH_DISPATCH_TOKEN` | *opcional* — token do GitHub para o Worker pedir a geração das páginas estáticas a cada gravação (ver abaixo) |
 
-### Páginas estáticas (Google, previews e inglês)
+### Publicação do site (páginas estáticas: Google, previews e inglês)
 
-O workflow **Páginas estáticas** (`scripts/gerar-estaticas.mjs`) lê a nuvem e grava no repositório
+O git guarda só o código. O workflow **Publicar o site** (`.github/workflows/estaticas.yml` — o Worker
+chama por esse nome de arquivo) roda `scripts/gerar-estaticas.mjs`, que lê a nuvem e gera
 as páginas de cada projeto em português (`/projetos/<slug>/`) e em inglês (`/en/projects/<slug>/`),
 o conteúdo de Sobre, Contato, Privacidade e das últimas notícias já desenhado nos dois idiomas
 (`_includes/gerado/`), `_data/paginas.json`, `_data/busca.json`, `_data/projetos.json` e as imagens
-de preview. Quando roda:
+de preview; em seguida monta o Jekyll e publica no GitHub Pages (Settings → Pages → Source: **GitHub
+Actions**). Nada disso é gravado no repositório (está no `.gitignore`). Se a nuvem não responder na
+hora, a publicação falha e o site continua na versão anterior. Quando roda:
+
+- a cada push no `main` (mudança de código);
 
 - depois de cada gravação no painel — o **Worker** pede ao GitHub (precisa do secret
   `GH_DISPATCH_TOKEN`); várias gravações seguidas viram no máximo uma execução na fila;
@@ -135,12 +139,13 @@ plano Workers Paid (US$ 5/mês) — nada no código muda.
 _config.yml            configuração do Jekyll
 _layouts/default.html  casca: nav + conteúdo + rodapé (Home, Sobre, Contato)
 _includes/             head, nav, rodapé, logos em SVG (marca-odisse, selo-mao)
-_data/paginas.json     Sobre, Contato e Privacidade como estão na nuvem (gerado; o painel parte dele)
+_data/paginas.json     Sobre, Contato e Privacidade como estão na nuvem (gerado na publicação; fora do git)
 _data/rotas.yml        endereços das páginas fixas em PT e EN
 _includes/conteudo-*   corpo das páginas (o mesmo para PT e EN)
-_includes/gerado/      Sobre, Contato, Privacidade e notícias já desenhados (gerado — não editar)
+_includes/gerado/      Sobre, Contato, Privacidade e notícias já desenhados (gerado na publicação; fora do git)
 index.html, sobre.html, contato.html, privacidade.html   páginas em português
-en/                    as mesmas páginas em inglês (+ en/projects/, gerado)
+projetos/              página de cada projeto (gerado na publicação; fora do git)
+en/                    as mesmas páginas em inglês (+ en/projects/, gerado na publicação)
 projeto.html           reserva do projeto (/projeto/?p=<endereço>), montada por project.js
 404.html               leva endereços de projeto ainda sem página própria para a reserva
 admin/                 painel (index.html, app.js, admin.css; paginas-semente.json e busca-semente.json
@@ -148,7 +153,7 @@ admin/                 painel (index.html, app.js, admin.css; paginas-semente.js
 assets/js/             config (endereço da API), projetos (leitura e desenho), paginas (Sobre e
                        Contato), busca (ficha para o Google), i18n (inglês), metricas (coleta),
                        pontos (pontos laterais), marks (logos)
-assets/og/             imagens de preview (gerado)
+assets/og/             imagens de preview (gerado na publicação; fora do git)
 scripts/               gerador das páginas estáticas e das versões pequenas das imagens
 assets/fonts/          Inter variável (com eixo óptico)
 assets/brand/          favicon e logos (SVG e PNG)

@@ -1,3 +1,12 @@
 node_modules/
 _site/
 .jekyll-cache/
+
+# gerado a cada publicação por scripts/gerar-estaticas.mjs (a partir da nuvem) — não vai para o git
+/projetos/
+/en/projects/
+/assets/og/
+/_includes/gerado/
+/_data/busca.json
+/_data/projetos.json
+/_data/paginas.json

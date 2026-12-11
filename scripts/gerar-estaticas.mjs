@@ -205,7 +205,10 @@ permalink: ${base}${velho}/
 // ---- busca.json (com a ficha pronta para o Google)
 const ogPadrao = (await ogDe(busca.imagem?.ref)) || primeiraOg;
 // e-mail, telefone, endereço e redes vêm do Contato (seções com tipo); os campos antigos da aba Busca são reserva
-const reservaPaginas = JSON.parse(fs.readFileSync(path.join(RAIZ, '_data/paginas.json'), 'utf8'));
+// reserva das páginas ainda não salvas na nuvem (hoje Sobre, Contato e Privacidade já estão todas lá).
+// _data/paginas.json não fica mais no repositório; existe só se alguém o puser à mão.
+const ARQ_PAGINAS = path.join(RAIZ, '_data/paginas.json');
+const reservaPaginas = fs.existsSync(ARQ_PAGINAS) ? JSON.parse(fs.readFileSync(ARQ_PAGINAS, 'utf8')) : {};
 const contatoNuvem = (await pegar('/api/paginas/contato')) || reservaPaginas.contato || {};
 const secoesContato = contatoNuvem.secoes || [];
 const cont = secoesContato.find((x) => x.tipo === 'contato') || {};
@@ -268,7 +271,7 @@ escrever('_data/projetos.json', dadosProjetos);
 const GERADO = path.join(RAIZ, '_includes/gerado');
 fs.mkdirSync(GERADO, { recursive: true });
 const embrulhar = (html) => `{%- comment -%} Gerado por scripts/gerar-estaticas.mjs a partir da nuvem — não editar à mão. {%- endcomment -%}\n{% raw %}${html}{% endraw %}\n`;
-const reserva = JSON.parse(fs.readFileSync(path.join(RAIZ, '_data/paginas.json'), 'utf8'));
+const reserva = reservaPaginas;
 const dadosPaginas = {};
 for (const nome of ['sobre', 'contato', 'privacidade']) {
   const d = (await pegar(`/api/paginas/${nome}`)) || reserva[nome];
@@ -284,7 +287,9 @@ try {
   }
   console.log(`  notícias: ${n?.itens?.length || 0} de ${n?.total || 0}`);
 } catch (e) {
-  console.log(`  notícias indisponíveis agora (${e.message}); mantidas as anteriores`);
+  // sem cópia anterior (as páginas geradas não ficam no repositório): seção de notícias vazia nesta publicação
+  console.log(`  notícias indisponíveis agora (${e.message}); publicadas sem notícias`);
+  for (const lang of ['pt', 'en']) fs.writeFileSync(path.join(GERADO, `noticias-${lang}.html`), embrulhar(''));
 }
 escrever('_data/paginas.json', { ...reserva, ...dadosPaginas });
 
