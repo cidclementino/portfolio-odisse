@@ -142,6 +142,7 @@ document.addEventListener('DOMContentLoaded', function () {
         if (dist < best) { best = dist; current = i; }
       });
       dots.forEach(function (dot, i) { dot.classList.toggle('is-active', i === current); });
+      P.adiantar(spreads, current);
       marcar(current);
     }
 
@@ -163,6 +164,7 @@ document.addEventListener('DOMContentLoaded', function () {
         })();
         alvoIdx = Math.max(0, Math.min(spreads.length - 1, base + (d > 0 ? 1 : -1)));
         tAlvoIdx = performance.now();
+        P.adiantar(spreads, alvoIdx);
         track.scrollTo({ left: centerScrollFor(spreads[alvoIdx]), behavior: 'smooth' });
         return;
       }
@@ -176,6 +178,8 @@ document.addEventListener('DOMContentLoaded', function () {
     }, { passive: false });
 
     track.addEventListener('scroll', atualizar, { passive: true });
+    // imagens que chegam depois mudam a largura dos itens: refaz o ponto atual
+    track.addEventListener('load', function () { atualizar(); }, true);
     window.addEventListener('resize', atualizar);
 
     // teclado (computador): ← → passam de um item para o outro, Home / End vão ao início e ao fim
@@ -229,6 +233,11 @@ document.addEventListener('DOMContentLoaded', function () {
     track.addEventListener('pointerleave', function () { if (isDown) endDrag(); });
     // um arrasto não vira clique (nos links do card de outros projetos)
     track.addEventListener('click', function (e) { if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; } }, true);
+    // clique numa imagem: amplia (assets/js/ampliar.js)
+    track.addEventListener('click', function (e) {
+      var im = e.target.closest && e.target.closest('.spread--imagem img');
+      if (im && O.ampliar) O.ampliar.abrir(im, track);
+    });
 
     P.ligarFiltro(lateral, track, recontar);
     recontar();

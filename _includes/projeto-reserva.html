@@ -31,11 +31,16 @@
   <div class="project__dots"></div>
 </div>
 
+<div class="dock" role="group" aria-label="{% if L == 'en' %}Shortcuts{% else %}Atalhos{% endif %}">
+  {% include whatsapp.html %}
+</div>
+
 {% include cookies.html %}
 
 <script src="{{ '/script.js' | relative_url }}" defer></script>
 <script src="{{ '/transitions.js' | relative_url }}" defer></script>
 <script src="{{ '/assets/js/projetos.js' | relative_url }}" defer></script>
+<script src="{{ '/assets/js/ampliar.js' | relative_url }}" defer></script>
 <script src="{{ '/project.js' | relative_url }}" defer></script>
 </body>
 </html>

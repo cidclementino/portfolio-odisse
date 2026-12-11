@@ -599,10 +599,9 @@ html:not(.lang-en) .nav__idioma [data-idioma="pt"],
   cursor: pointer;
 }
 .panel__dots button.is-active { background: var(--slate); }
-.panel__dots button { transition: background-color 0.25s ease, transform 0.25s ease; }
 /* projeto no centro da tela — a roda move a sequência: os pontinhos ganham contraste */
-.gallery__panel.is-no-centro .panel__dots button { background: rgba(26,26,26,0.38); }
-.gallery__panel.is-no-centro .panel__dots button.is-active { background: var(--escuro); transform: scale(1.25); }
+.gallery__panel.is-no-centro .panel__dots button { background: rgba(26,26,26,0.4); }
+.gallery__panel.is-no-centro .panel__dots button.is-active { background: var(--escuro); }
 .panel__dots button:hover { background: var(--slate); }
 .panel__loading, .panel__error {
   padding: 32px;
@@ -856,6 +855,77 @@ html:not(.lang-en) .nav__idioma [data-idioma="pt"],
 }
 .project__dots button.is-active { background: var(--slate); }
 .project__dots button:hover { background: var(--slate); }
+
+/* pontinhos legíveis sobre qualquer imagem: uma base clara translúcida atrás da fileira, o atual
+   alongado (dá para ver qual é sem depender só da cor) e área de clique maior que o ponto */
+.panel__dots, .project__dots {
+  padding: 7px 11px;
+  border-radius: 999px;
+  background: rgba(244,244,244,0.8);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+.panel__dots button, .project__dots button {
+  position: relative;
+  width: 7px; height: 7px;
+  background: rgba(26,26,26,0.3);
+  transition: width 0.25s ease, background-color 0.25s ease, border-radius 0.25s ease;
+}
+.panel__dots button::before, .project__dots button::before { content: ''; position: absolute; inset: -9px -4px; }
+.panel__dots button.is-active, .project__dots button.is-active { width: 18px; border-radius: 4px; background: var(--escuro); }
+.panel__dots button:hover, .project__dots button:hover { background: var(--slate); }
+.panel__dots button.is-active:hover, .project__dots button.is-active:hover { background: var(--escuro); }
+.panel__dots:empty, .project__dots:empty { display: none; }
+
+/* imagens da sequência: clique amplia */
+.panel__spreads .spread--imagem img, .project__spreads .spread--imagem img { cursor: zoom-in; }
+.panel__spreads.is-dragging .spread--imagem img, .project__spreads.is-dragging .spread--imagem img { cursor: grabbing; }
+
+/* ampliação (assets/js/ampliar.js) */
+.ampliar-aberto, .ampliar-aberto body { overflow: hidden; }
+.ampliar {
+  position: fixed; inset: 0; z-index: 200;
+  background: var(--claro);
+  opacity: 0; transition: opacity 0.2s ease;
+}
+.ampliar.is-aberto { opacity: 1; }
+.ampliar[hidden] { display: none; }
+.ampliar__palco {
+  position: absolute; inset: 56px 72px;
+  display: flex; align-items: center; justify-content: center;
+  overflow: hidden; touch-action: none; cursor: zoom-in;
+}
+.ampliar.is-zoom .ampliar__palco { cursor: grab; }
+.ampliar.is-zoom .ampliar__palco:active { cursor: grabbing; }
+.ampliar__img { max-width: 100%; max-height: 100%; object-fit: contain; transform-origin: center; user-select: none; -webkit-user-drag: none; }
+.ampliar__btn {
+  position: absolute;
+  width: 40px; height: 40px; padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(26,26,26,0.2);
+  background: rgba(244,244,244,0.9);
+  color: var(--escuro);
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+.ampliar__btn:hover { background: var(--slate); border-color: var(--slate); color: var(--claro); }
+.ampliar__btn:focus-visible { outline: 2px solid var(--slate); outline-offset: 2px; }
+.ampliar__btn svg { width: 16px; height: 16px; display: block; }
+.ampliar__btn[hidden] { display: none; }
+.ampliar__fechar { top: 12px; right: var(--gutter); }
+.ampliar__ant { left: calc(var(--gutter) / 2); top: 50%; transform: translateY(-50%); }
+.ampliar__prox { right: calc(var(--gutter) / 2); top: 50%; transform: translateY(-50%); }
+.ampliar__contador {
+  position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%);
+  font-size: 0.7rem; letter-spacing: 0.14em; font-weight: 600; color: var(--slate);
+}
+@media (max-width: 780px) {
+  .ampliar__palco { inset: 56px 0 48px; }
+  .ampliar__ant, .ampliar__prox { top: auto; bottom: 8px; transform: none; }
+  .ampliar__ant { left: var(--gutter); }
+  .ampliar__prox { right: var(--gutter); }
+}
 
 /* último card da sequência: outros projetos */
 .spread--relacionados { align-items: center; width: min(340px, 80vw); }

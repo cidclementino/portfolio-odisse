@@ -184,3 +184,10 @@ worker/                API Cloudflare Worker + KV
 - Projeto no centro: os pontinhos da base ganham contraste. Projeto que sai inteiro da tela recolhe
   sozinho, sem mexer no que está à vista.
 - Código: `gallery.js` (wirePanel), `project.js` e `Odisse.projetos.roda` em `assets/js/projetos.js`.
+- Clique numa imagem da sequência (Home e página do projeto) amplia em tela cheia, na versão de
+  2400 px (`assets/js/ampliar.js`): setas passam pelas imagens visíveis (respeitando o filtro), clique
+  amplia 2,5× no ponto, roda e pinça dão zoom, arrastar move a imagem ampliada, Esc fecha. Clique fora
+  das imagens continua recentralizando o projeto; clique duplo fora delas fecha.
+- Voltar à Home pelo botão Voltar do navegador devolve a posição na lista (guardada ao sair, pelo
+  projeto que estava no topo da tela).
+- Botão do WhatsApp (`_includes/whatsapp.html`): no dock da Home e na página do projeto.

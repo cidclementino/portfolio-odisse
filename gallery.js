@@ -115,11 +115,42 @@ document.addEventListener('DOMContentLoaded', function () {
     galeria.classList.add('is-ready');
     ligar();
     if (filtroPendente) filtrar(filtroPendente);
+    restaurarPosicao();
     if (O.pontos) O.pontos.atualizar();
   }).catch(function (err) {
     console.error(err);
     galeria.innerHTML = '<p class="gallery__aviso">' + P.esc(P.T('erro_lista', 'Não foi possível carregar os projetos agora. Tente recarregar a página.')) + '</p>';
   });
+
+  // ---- de volta à Home pelo botão Voltar do navegador: devolve a posição na lista.
+  // A lista só existe depois que os projetos chegam, tarde demais para a restauração automática do
+  // navegador (que deixava a pessoa no topo); por isso a posição é guardada ao sair — pelo projeto que
+  // estava no topo da tela, não em pixels, para valer nas duas vistas — e restaurada aqui.
+  var CHAVE_POS = 'odisse-home-pos:' + location.pathname;
+  try { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; } catch (e) { /* idem */ }
+  window.addEventListener('pagehide', function () {
+    var itens = galeria.querySelectorAll('.gallery__item:not(.is-filtrado)'), ref = null, topo = 0;
+    for (var i = 0; i < itens.length; i++) {
+      var r = itens[i].getBoundingClientRect();
+      if (r.bottom > 80) { ref = itens[i]; topo = r.top; break; }
+    }
+    // projeto aberto: ao voltar ele está fechado — a linha dele fica à vista
+    if (ref && ref.querySelector('.gallery__panel.is-open')) topo = Math.max(topo, 96);
+    try {
+      sessionStorage.setItem(CHAVE_POS, JSON.stringify({ slug: ref ? ref.getAttribute('data-slug') : '', topo: topo, y: window.scrollY }));
+    } catch (e) { /* sem armazenamento */ }
+  });
+  function restaurarPosicao() {
+    var nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+    if (!nav || nav.type !== 'back_forward') return;
+    var pos = null;
+    try { pos = JSON.parse(sessionStorage.getItem(CHAVE_POS) || 'null'); } catch (e) { /* idem */ }
+    if (!pos) return;
+    var it = null;
+    galeria.querySelectorAll('.gallery__item').forEach(function (x) { if (x.getAttribute('data-slug') === pos.slug && !x.classList.contains('is-filtrado')) it = x; });
+    var y = it ? it.getBoundingClientRect().top + window.scrollY - pos.topo : pos.y;
+    window.scrollTo({ top: y, behavior: 'instant' });
+  }
 
   // filtro vindo da busca do topo (assets/js/busca.js): fn(resumo) → mostrar?
   function filtrar(fn) {
@@ -322,6 +353,9 @@ document.addEventListener('DOMContentLoaded', function () {
         // recria, não duplica; os metadados entram logo depois dele
         sidebar.insertBefore(info, sidebar.firstChild);
         panel.classList.add('is-revealed');
+        // com o título já na barra lateral, a sequência tem a largura final: refaz o ponto atual
+        var trilhaAberta = panel.querySelector('.panel__spreads');
+        if (trilhaAberta) trilhaAberta.dispatchEvent(new Event('scroll'));
         // aberto já perto do fim da lista, a página só ganha altura para centralizá-lo agora
         var pr = panel.getBoundingClientRect();
         if (Math.abs(pr.top + pr.height / 2 - window.innerHeight / 2) > 16) {
@@ -504,6 +538,7 @@ document.addEventListener('DOMContentLoaded', function () {
       dots.forEach(function (dot, i) {
         dot.classList.toggle('is-active', i === current);
       });
+      P.adiantar(spreads, current);
       if (panel._registro) panel._registro.sequencia(current + 1, spreads.length);
     }
 
@@ -549,6 +584,7 @@ document.addEventListener('DOMContentLoaded', function () {
       if (!mouse) { track.scrollLeft += d; return; }
       var i = Math.max(0, Math.min(spreads.length - 1, indiceAtual() + dir));
       alvoIdx = i; tAlvoIdx = performance.now();
+      P.adiantar(spreads, i);
       if (spreads[i]) track.scrollTo({ left: centerScrollFor(track, spreads[i]), behavior: 'smooth' });
     }
     // depois do encaixe, o resto do gesto é absorvido também fora da faixa (com a página parada, o
@@ -631,6 +667,8 @@ document.addEventListener('DOMContentLoaded', function () {
     };
 
     track.addEventListener('scroll', updateActiveDot, { passive: true });
+    // imagens que chegam depois mudam a largura dos itens: refaz o ponto atual
+    track.addEventListener('load', function () { updateActiveDot(); }, true);
 
     // teclado: com a sequência em foco, ← → passam de um item para o outro (Home / End: início e fim)
     track.addEventListener('keydown', function (e) {
@@ -693,13 +731,16 @@ document.addEventListener('DOMContentLoaded', function () {
       return !(e.target.closest && e.target.closest('a, button, input, textarea, select'));
     }
     track.addEventListener('click', function (e) {
+      // clique numa imagem: amplia (assets/js/ampliar.js)
+      var im = e.target.closest && e.target.closest('.spread--imagem img');
+      if (im && O.ampliar && e.detail <= 1) { O.ampliar.abrir(im, track); return; }
       if (!noConteudo(e) || e.detail > 1) return;
       seguir(panel, function () {
         return Math.max(64, (window.innerHeight - panel.offsetHeight) / 2);
       }, 420);
     });
     track.addEventListener('dblclick', function (e) {
-      if (!noConteudo(e)) return;
+      if (!noConteudo(e) || (e.target.closest && e.target.closest('.spread--imagem img'))) return;
       rolagemAtual++; // interrompe a recentralização iniciada pelo primeiro clique
       var item = panel.closest('.gallery__item');
       if (!item || !panel.classList.contains('is-open')) return;

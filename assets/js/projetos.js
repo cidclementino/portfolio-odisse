@@ -153,7 +153,7 @@
       return '<div class="spread spread--imagem"' + cat + '><div class="frame">' +
         '<img src="' + img(s.ref, 'm') + '" srcset="' + srcset(s.ref) + '" sizes="(max-width: 780px) calc(100vw - 32px), calc(100vh * ' + razao.toFixed(3) + ')"' +
         (s.w ? ' width="' + s.w + '" height="' + s.h + '"' : '') +
-        ' alt="' + esc(tr(s, 'alt') || tr(p, 'titulo')) + '" loading="lazy" decoding="async" draggable="false">' +
+        ' alt="' + esc(tr(s, 'alt') || tr(p, 'titulo')) + '" data-grande="' + img(s.ref) + '" loading="lazy" decoding="async" draggable="false">' +
         '</div></div>';
     }).join('');
   }
@@ -228,8 +228,17 @@
     },
   };
 
+  // adianta o carregamento das duas imagens seguintes ao item `i` da sequência (lista de .spread)
+  function adiantar(lista, i) {
+    for (var k = i + 1; k <= i + 2 && k < lista.length; k++) {
+      var im = lista[k] && lista[k].querySelector('img[loading="lazy"]');
+      if (im) im.loading = 'eager';
+    }
+  }
+
   O.projetos = {
     roda: roda,
+    adiantar: adiantar,
     lista: function () { return pegar('/api/projetos'); },
     projeto: function (slug) { return pegar('/api/projetos/' + encodeURIComponent(slug)); },
     // projeto oculto aberto pelo link de prévia (sem guardar no navegador)
