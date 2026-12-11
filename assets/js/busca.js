@@ -98,8 +98,15 @@ document.addEventListener('DOMContentLoaded', function () {
     if (limpar) limpar.hidden = !ativo();
     if (naHome) {
       if (O.galeria) O.galeria.filtrar(ativo() ? passa : null);
-      // o endereço guarda a busca (recarregar ou compartilhar mantém o filtro)
-      try { history.replaceState(null, '', location.pathname + (ativo() ? '?' + parametros() : '') + location.hash); } catch (e) { /* idem */ }
+      // o endereço guarda a busca (recarregar ou compartilhar mantém o filtro) — e o projeto aberto
+      // (?p=, gallery.js), com o estado do histórico dele
+      try {
+        var u = new URLSearchParams(ativo() ? parametros() : '');
+        var aberto = new URLSearchParams(location.search).get('p');
+        if (aberto) u.set('p', aberto);
+        var qs = u.toString();
+        history.replaceState(history.state, '', location.pathname + (qs ? '?' + qs : '') + location.hash);
+      } catch (e) { /* idem */ }
       return;
     }
     if (!ativo()) { resultadosEl.innerHTML = ''; return; }

@@ -7,7 +7,7 @@
   var T = function (k, pt) { return O.t ? O.t(k) : pt; };
   var ZOOM_MAX = 5;
   var caixa, figura, imgEl, contador, anterior, proxima, lista = [], idx = 0, devolverFoco = null;
-  var z = 1, tx = 0, ty = 0;
+  var z = 1, tx = 0, ty = 0, aberta = false;
 
   function montar() {
     caixa = document.createElement('div');
@@ -127,7 +127,7 @@
   }
 
   function tecla(e) {
-    if (caixa.hidden) return;
+    if (!aberta) return;
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fechar(); }
     else if (e.key === 'ArrowRight') { e.preventDefault(); e.stopPropagation(); ir(1); }
     else if (e.key === 'ArrowLeft') { e.preventDefault(); e.stopPropagation(); ir(-1); }
@@ -146,18 +146,20 @@
     lista = imgs.map(function (im) { return { grande: im.getAttribute('data-grande') || im.currentSrc || im.src, alt: im.alt }; });
     idx = Math.max(0, imgs.indexOf(img));
     devolverFoco = document.activeElement;
+    aberta = true;
     caixa.hidden = false;
     document.documentElement.classList.add('ampliar-aberto');
-    requestAnimationFrame(function () { caixa.classList.add('is-aberto'); });
+    requestAnimationFrame(function () { if (aberta) caixa.classList.add('is-aberto'); });
     mostrar();
     document.addEventListener('keydown', tecla, true);
     caixa.querySelector('.ampliar__fechar').focus({ preventScroll: true });
   }
   function fechar() {
+    aberta = false;
     caixa.classList.remove('is-aberto');
     document.documentElement.classList.remove('ampliar-aberto');
     document.removeEventListener('keydown', tecla, true);
-    setTimeout(function () { if (!caixa.classList.contains('is-aberto')) { caixa.hidden = true; imgEl.removeAttribute('src'); } }, 200);
+    setTimeout(function () { if (!aberta) { caixa.hidden = true; imgEl.removeAttribute('src'); } }, 200);
     if (devolverFoco && devolverFoco.focus) devolverFoco.focus({ preventScroll: true });
   }
 

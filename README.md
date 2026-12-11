@@ -191,3 +191,13 @@ worker/                API Cloudflare Worker + KV
 - Voltar à Home pelo botão Voltar do navegador devolve a posição na lista (guardada ao sair, pelo
   projeto que estava no topo da tela).
 - Botão do WhatsApp (`_includes/whatsapp.html`): no dock da Home e na página do projeto.
+- Projeto aberto na Home fica no endereço (`/?p=<slug>`, `/en/?p=<slug>`): Voltar do navegador fecha,
+  recarregar mantém, link compartilhado abre a Home com o projeto aberto (no celular e na galeria, leva
+  à página do projeto). As páginas próprias (`/projetos/<slug>/`) seguem sendo o endereço oficial; o
+  canonical da Home não muda.
+- A Home já vem com a lista de projetos da última publicação no HTML (`_data/lista.json`, gerado; ver
+  `_includes/conteudo-home.html`): aparece na primeira visita sem esperar a nuvem, que é consultada em
+  seguida e atualiza a cópia guardada no navegador para a próxima visita.
+- Mouse comum: um item por clique da roda (eventos repetidos do mesmo clique, em até 280 ms, são
+  ignorados). No fim da sequência (card de outros projetos à direita), a rodada seguinte volta a rolar
+  a página.

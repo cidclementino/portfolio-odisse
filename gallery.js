@@ -102,6 +102,10 @@ document.addEventListener('DOMContentLoaded', function () {
   if (!galeria) return;
   var todos = [];
   var filtroPendente = null;
+  // navegando pelo teclado (Tab) ou pelo mouse/toque — decide se o foco volta à linha ao fechar com Esc
+  O.usandoTeclado = false;
+  document.addEventListener('keydown', function (e) { if (e.key === 'Tab') O.usandoTeclado = true; }, true);
+  document.addEventListener('pointerdown', function () { O.usandoTeclado = false; }, true);
 
   P.lista().then(function (lista) {
     if (!lista.length) {
@@ -116,10 +120,65 @@ document.addEventListener('DOMContentLoaded', function () {
     ligar();
     if (filtroPendente) filtrar(filtroPendente);
     restaurarPosicao();
+    abrirDoEndereco();
     if (O.pontos) O.pontos.atualizar();
   }).catch(function (err) {
     console.error(err);
     galeria.innerHTML = '<p class="gallery__aviso">' + P.esc(P.T('erro_lista', 'Não foi possível carregar os projetos agora. Tente recarregar a página.')) + '</p>';
+  });
+
+  // ---- endereço do projeto aberto: odisse.com.br/?p=<slug> (e /en/?p=<slug>)
+  // Abrir põe o projeto no endereço (uma entrada nova no histórico; trocar de projeto aberto só
+  // substitui). Fechar tira: se fomos nós que pusemos, volta uma entrada — assim o Voltar do
+  // navegador fecha o projeto em vez de sair da Home. Um link com ?p= abre a Home com o projeto
+  // aberto (no celular e na vista em galeria, vai direto para a página do projeto).
+  function endereco(slug) {
+    var u = new URL(location.href);
+    if (slug) u.searchParams.set('p', slug); else u.searchParams.delete('p');
+    return u.pathname + u.search + u.hash;
+  }
+  function slugNoEndereco() { return new URLSearchParams(location.search).get('p') || ''; }
+  function porNoEndereco(slug) {
+    if (slugNoEndereco() === slug) return;
+    try {
+      var nosso = history.state && history.state.odisseP;
+      history[nosso ? 'replaceState' : 'pushState']({ odisseP: slug }, '', endereco(slug));
+    } catch (e) { /* idem */ }
+  }
+  function tirarDoEndereco(slug) {
+    if (slugNoEndereco() !== slug) return;
+    try {
+      if (history.state && history.state.odisseP === slug) history.back();
+      else history.replaceState(null, '', endereco(''));
+    } catch (e) { /* idem */ }
+  }
+  function itemDe(slug) {
+    var achado = null;
+    galeria.querySelectorAll('.gallery__item').forEach(function (x) { if (x.getAttribute('data-slug') === slug && !x.classList.contains('is-filtrado')) achado = x; });
+    return achado;
+  }
+  function abrirDoEndereco() {
+    var p = slugNoEndereco();
+    if (!p) return;
+    if (vaiParaPagina()) { location.replace(P.url(p)); return; }
+    var it = itemDe(p);
+    if (it && it._abrir) it._abrir();
+    else try { history.replaceState(null, '', endereco('')); } catch (e) { /* idem */ }
+  }
+  // Voltar / Avançar do navegador: abre ou fecha conforme o endereço
+  window.addEventListener('popstate', function () {
+    var p = slugNoEndereco(), aberto = null;
+    galeria.querySelectorAll('.gallery__item').forEach(function (x) {
+      var pn = x.querySelector('.gallery__panel');
+      if (pn && pn.classList.contains('is-open')) aberto = x;
+    });
+    if (aberto && aberto.getAttribute('data-slug') !== p) {
+      closeProject(aberto.querySelector('.gallery__row'), aberto.querySelector('.gallery__panel'), aberto._info, aberto._thumb, true);
+    }
+    if (p && (!aberto || aberto.getAttribute('data-slug') !== p)) {
+      var it = itemDe(p);
+      if (it && it._abrir && !vaiParaPagina()) it._abrir();
+    }
   });
 
   // ---- de volta à Home pelo botão Voltar do navegador: devolve a posição na lista.
@@ -219,6 +278,8 @@ document.addEventListener('DOMContentLoaded', function () {
       }
     });
 
+    item._abrir = function () { if (!panel.classList.contains('is-open')) startOpen(); };
+
     function startOpen() {
       var isOpen = panel.classList.contains('is-open');
       if (isOpen) {
@@ -284,6 +345,7 @@ document.addEventListener('DOMContentLoaded', function () {
       var pn = it.querySelector('.gallery__panel');
       if (!pn || !pn.classList.contains('is-open')) return;
       var rw = it.querySelector('.gallery__row');
+      tirarDoEndereco(it.getAttribute('data-slug'));
       rw.setAttribute('aria-expanded', 'false');
       rw.appendChild(it._info);
       closePanel(pn);
@@ -297,7 +359,7 @@ document.addEventListener('DOMContentLoaded', function () {
       if (otherItem === atual) return;
       var otherPanel = otherItem.querySelector('.gallery__panel');
       if (otherPanel && otherPanel.classList.contains('is-open')) {
-        closeProject(otherItem.querySelector('.gallery__row'), otherPanel, otherItem._info, otherItem._thumb);
+        closeProject(otherItem.querySelector('.gallery__row'), otherPanel, otherItem._info, otherItem._thumb, !!atual);
       }
     });
   }
@@ -307,7 +369,10 @@ document.addEventListener('DOMContentLoaded', function () {
     if (e.key !== 'Escape' || document.documentElement.classList.contains('busca-aberta')) return;
     var dentro = document.activeElement && document.activeElement.closest && document.activeElement.closest('.gallery__item');
     fecharOutros(null);
-    if (dentro) { var rw = dentro.querySelector('.gallery__row'); if (rw) rw.focus(); }
+    // quem navega pelo teclado (Tab) recebe o foco de volta na linha do projeto; quem usa o mouse não —
+    // o foco devolvido pelo Esc acendia o contorno de foco em volta da linha inteira
+    if (dentro && O.usandoTeclado) { var rw = dentro.querySelector('.gallery__row'); if (rw) rw.focus({ preventScroll: true }); }
+    else if (dentro && document.activeElement && document.activeElement.blur) document.activeElement.blur();
   });
 
   } // fim de ligar()
@@ -353,6 +418,7 @@ document.addEventListener('DOMContentLoaded', function () {
         // recria, não duplica; os metadados entram logo depois dele
         sidebar.insertBefore(info, sidebar.firstChild);
         panel.classList.add('is-revealed');
+        porNoEndereco(slug);
         // com o título já na barra lateral, a sequência tem a largura final: refaz o ponto atual
         var trilhaAberta = panel.querySelector('.panel__spreads');
         if (trilhaAberta) trilhaAberta.dispatchEvent(new Event('scroll'));
@@ -369,8 +435,9 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   }
 
-  function closeProject(row, panel, info, thumb) {
+  function closeProject(row, panel, info, thumb, semHistorico) {
     row.setAttribute('aria-expanded', 'false');
+    if (!semHistorico) tirarDoEndereco(row.closest('.gallery__item').getAttribute('data-slug'));
     var isMobile = window.innerWidth <= 640;
 
     // traz o título de volta pra linha ANTES de fechar/limpar o painel
@@ -473,6 +540,7 @@ document.addEventListener('DOMContentLoaded', function () {
     var pn = item.querySelector('.gallery__panel');
     var rw = item.querySelector('.gallery__row');
     if (!pn || !rw || !pn.classList.contains('is-open')) return;
+    tirarDoEndereco(item.getAttribute('data-slug'));
     var acima = pn.getBoundingClientRect().bottom <= 0;
     var antes = item.offsetHeight;
     var html = document.documentElement;
@@ -576,14 +644,26 @@ document.addEventListener('DOMContentLoaded', function () {
       });
       return idx;
     }
+    // há o que ver naquela direção? No fim da sequência (o card de outros projetos encostado à direita,
+    // que nunca chega ao centro) não há — a próxima rodada volta a rolar a página
     function temEspaco(dir) {
-      if (mouse) { var i = indiceAtual(); return dir > 0 ? i < spreads.length - 1 : i > 0; }
-      return dir > 0 ? track.scrollLeft < track.scrollWidth - track.clientWidth - 1 : track.scrollLeft > 1;
+      var fim = track.scrollLeft >= track.scrollWidth - track.clientWidth - 1, inicio = track.scrollLeft <= 1;
+      if (mouse) {
+        var i = indiceAtual();
+        return dir > 0 ? i < spreads.length - 1 && !fim : i > 0 && !inicio;
+      }
+      return dir > 0 ? !fim : !inicio;
     }
+    // mouse: um item por clique da roda. Muitos mouses mandam mais de um evento por clique — depois de
+    // um passo, os eventos dos próximos PASSO_MS são ignorados
+    var PASSO_MS = 280, tPasso = 0;
     function moverProjeto(d, dir) {
       if (!mouse) { track.scrollLeft += d; return; }
+      var agora = performance.now();
+      if (agora - tPasso < PASSO_MS) return;
+      tPasso = agora;
       var i = Math.max(0, Math.min(spreads.length - 1, indiceAtual() + dir));
-      alvoIdx = i; tAlvoIdx = performance.now();
+      alvoIdx = i; tAlvoIdx = agora;
       P.adiantar(spreads, i);
       if (spreads[i]) track.scrollTo({ left: centerScrollFor(track, spreads[i]), behavior: 'smooth' });
     }

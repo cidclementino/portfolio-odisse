@@ -3,6 +3,8 @@
 {%- assign pb = site.data.busca.paginas.home -%}
 <main class="gallery-page" id="conteudo" tabindex="-1">
   <h1 class="so-leitor">{% if L == 'en' %}{{ pb.titulo_en | default: page.title }}{% else %}{{ pb.titulo | default: page.title }}{% endif %}</h1>
+  {%- comment -%} lista de projetos da última publicação: a Home aparece sem esperar a nuvem (assets/js/projetos.js) {%- endcomment %}
+  <script type="application/json" id="lista-projetos">{{ site.data.lista | jsonify | replace: '</', '<\/' }}</script>
   <div class="gallery" aria-live="polite">
     <div class="gallery__esqueleto" aria-hidden="true"><span></span><span></span><span></span></div>
   </div>

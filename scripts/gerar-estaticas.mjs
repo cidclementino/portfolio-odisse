@@ -266,6 +266,8 @@ escrever('_data/busca.json', {
   paginas, og_imagem: ogPadrao, ficha,
 });
 escrever('_data/projetos.json', dadosProjetos);
+// a lista da Home já no HTML (_includes/conteudo-home.html): aparece na primeira visita sem esperar a nuvem
+escrever('_data/lista.json', { t: Date.now(), d: lista });
 
 // ---- Sobre, Contato e Privacidade (e as últimas notícias), já desenhados nos dois idiomas
 const GERADO = path.join(RAIZ, '_includes/gerado');

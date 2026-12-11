@@ -34,6 +34,15 @@
         if (Date.now() - bruto.t < VALIDADE_LISTA) guardado = bruto.d;
       } else if (bruto) guardado = bruto; // formato antigo (só os dados)
     } catch (e) { /* sem armazenamento */ }
+    // lista: a que veio no HTML da Home (última publicação) vale se for mais nova que a guardada
+    if (caminho === LISTA && typeof document !== 'undefined') {
+      try {
+        var el = document.getElementById('lista-projetos');
+        var noHtml = el && JSON.parse(el.textContent || 'null');
+        var tGuardado = bruto && bruto.t || 0;
+        if (noHtml && Array.isArray(noHtml.d) && noHtml.d.length && (!guardado || noHtml.t > tGuardado)) guardado = noHtml.d;
+      } catch (e) { /* idem */ }
+    }
     var rede = fetch(base() + caminho).then(function (res) {
       if (!res.ok) throw new Error('HTTP ' + res.status);
       return res.json();

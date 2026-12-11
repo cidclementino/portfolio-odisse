@@ -149,7 +149,7 @@ document.addEventListener('DOMContentLoaded', function () {
     // Roda do mouse (trackpads já mandam deltaX; mouse comum só manda deltaY,
     // então convertemos deltaY em scrollLeft). No celular a página rola normal.
     // mouse comum: cada clique da roda leva ao item seguinte, centralizado (trackpad: contínuo)
-    var novoGesto = P.roda.gesto(200), mouse = false, alvoIdx = null, tAlvoIdx = 0;
+    var novoGesto = P.roda.gesto(200), mouse = false, alvoIdx = null, tAlvoIdx = 0, tPasso = 0;
     track.addEventListener('wheel', function (e) {
       if (celular.matches || e.ctrlKey) return;
       if (novoGesto()) mouse = P.roda.mouse(e);
@@ -157,6 +157,9 @@ document.addEventListener('DOMContentLoaded', function () {
         var d = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
         if (!d) return;
         e.preventDefault();
+        // um item por clique da roda: muitos mouses mandam mais de um evento por clique
+        if (performance.now() - tPasso < 280) return;
+        tPasso = performance.now();
         var base = alvoIdx !== null && performance.now() - tAlvoIdx < 700 ? alvoIdx : (function () {
           var c = track.scrollLeft + track.clientWidth / 2, melhor = Infinity, idx = 0;
           spreads.forEach(function (s, i) { var x = Math.abs(s.offsetLeft + s.offsetWidth / 2 - c); if (x < melhor) { melhor = x; idx = i; } });
