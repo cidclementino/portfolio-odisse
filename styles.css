@@ -506,18 +506,23 @@ html:not(.lang-en) .nav__idioma [data-idioma="pt"],
   display: flex;
   flex-direction: column;
   gap: 24px;
-  overflow-y: visible;
+  /* ficha longa (título em várias linhas + filtro) em telas baixas: rola dentro da coluna */
+  overflow-y: auto;
+  scrollbar-width: none;
 }
+.panel__sidebar::-webkit-scrollbar { display: none; }
 /* o container em si NUNCA fica invisível — é aqui que o título (o
    mesmo elemento que já estava na linha) é encaixado, e ele não pode
    piscar. Só os metadados complementares, que são conteúdo novo
    buscado da página do projeto, entram em fade. */
 .panel__sidebar .project__meta,
+.panel__sidebar .project__filtro,
 .panel__sidebar .panel__fechar {
   opacity: 0;
   transition: opacity 0.4s ease;
 }
 .gallery__panel.is-revealed .panel__sidebar .project__meta,
+.gallery__panel.is-revealed .panel__sidebar .project__filtro,
 .gallery__panel.is-revealed .panel__sidebar .panel__fechar {
   opacity: 1;
 }
@@ -540,7 +545,12 @@ html:not(.lang-en) .nav__idioma [data-idioma="pt"],
 .panel__fechar svg { width: 16px; height: 16px; display: block; }
 /* o bloco de título já tem padding próprio pensado pra quando está na
    linha; dentro da barra lateral isso somaria com o padding dela */
-.panel__sidebar .gallery__info { padding: 0; gap: 2px; }
+.panel__sidebar .gallery__info { padding: 0; gap: 4px; align-self: stretch; text-align: left; }
+/* na barra lateral o título quebra a linha (na lista da Home ele fica numa linha só) —
+   sem isso, nomes longos passavam da coluna e ficavam por baixo das imagens */
+.panel__sidebar .gallery__title,
+.panel__sidebar .gallery__place { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: break-word; }
+.panel__sidebar .gallery__title { line-height: 1.15; }
 
 /* o conteúdo (imagens/textos) surge em fade — sem cortina, sem wipe */
 .panel__reveal {
@@ -610,6 +620,7 @@ html:not(.lang-en) .nav__idioma [data-idioma="pt"],
     gap: 14px;
   }
   .panel__sidebar .project__meta { flex-direction: row; flex-wrap: wrap; margin-top: 0; gap: 16px; }
+  .panel__sidebar .project__filtro { flex-basis: 100%; }
   .panel__fechar { margin-top: 0; margin-left: auto; }
   .panel__spreads { height: auto; flex: 1; }
 }
@@ -707,6 +718,45 @@ html:not(.lang-en) .nav__idioma [data-idioma="pt"],
   margin: 0;
   color: var(--escuro);
 }
+
+/* filtro da sequência — abaixo da ficha, com o rótulo no mesmo estilo dos campos dela e as
+   opções no estilo do menu do topo (a escolhida sublinhada, como a página atual no menu) */
+.project__filtro { margin-top: 28px; }
+.panel__sidebar .project__filtro { margin-top: 0; }
+.project__filtro-rot {
+  display: block;
+  font-size: 0.64rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--slate);
+  margin: 0 0 8px;
+}
+.project__filtro-opcoes { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.project__filtro button {
+  appearance: none;
+  background: none;
+  border: 0;
+  padding: 2px 0;
+  font: inherit;
+  font-size: 0.7rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-weight: 600;
+  color: var(--slate);
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+.project__filtro button:hover { color: var(--escuro); }
+.project__filtro button[aria-pressed="true"] {
+  color: var(--escuro);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.project__filtro button:focus-visible { outline: 2px solid var(--slate); outline-offset: 3px; }
+/* o filtro esconde o que não é da categoria (o card de outros projetos fica sempre) */
+[data-filtro="imagem"] > .spread[data-cat]:not([data-cat="imagem"]),
+[data-filtro="desenho"] > .spread[data-cat]:not([data-cat="desenho"]),
+[data-filtro="texto"] > .spread[data-cat]:not([data-cat="texto"]) { display: none; }
 
 /* spreads (a esteira horizontal, em formato de filme) */
 .project__spreads {
@@ -832,6 +882,7 @@ html:not(.lang-en) .nav__idioma [data-idioma="pt"],
     gap: 16px;
   }
   .project__meta { flex-direction: row; flex-wrap: wrap; margin-top: 0; gap: 20px; }
+  .project__filtro { margin-top: 20px; }
   /* celular: a sequência empilhada, rolando a página — imagens na largura da tela */
   .project__spreads {
     flex-direction: column; align-items: stretch;
@@ -1149,9 +1200,8 @@ footer a:hover { color: var(--gold); }
 footer .copy { font-size: 0.68rem; color: inherit; opacity: 0.7; margin: 0; }
 
 /* ==========================================================================
-   PONTOS LATERAIS — os mesmos dos posts 3:4: três de cada lado, centrados
-   na margem lateral, alinhados à marca do cabeçalho, ao meio da tela e ao
-   pé. Ardósia sobre fundo claro; claros sobre imagem ou fundo escuro
+   PONTOS DOS CANTOS — quatro, centrados na margem lateral, alinhados à
+   marca do cabeçalho (topo) e à mesma distância da base. Ardósia sobre fundo claro; claros sobre imagem ou fundo escuro
    (cor decidida em assets/js/pontos.js).
    ========================================================================== */
 .pontos {
@@ -1170,10 +1220,9 @@ footer .copy { font-size: 0.68rem; color: inherit; opacity: 0.7; margin: 0; }
   transition: background-color 0.25s ease;
 }
 .ponto.is-claro { background: var(--claro); }
-.ponto--e1, .ponto--e2, .ponto--e3 { left: calc(var(--gutter) / 2); }
-.ponto--d1, .ponto--d2, .ponto--d3 { left: calc(100% - var(--gutter) / 2); }
+.ponto--e1, .ponto--e3 { left: calc(var(--gutter) / 2); }
+.ponto--d1, .ponto--d3 { left: calc(100% - var(--gutter) / 2); }
 .ponto--e1, .ponto--d1 { top: var(--nav-centro); }
-.ponto--e2, .ponto--d2 { top: 50%; }
 .ponto--e3, .ponto--d3 { top: calc(100% - var(--nav-centro)); }
 
 /* ==========================================================================

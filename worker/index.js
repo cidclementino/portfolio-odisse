@@ -216,6 +216,7 @@ function validar(p, id) {
     if (s.tipo === 'imagem' && s.ref && !ID.test(s.ref)) return 'imagem inválida';
     if (s.tipo !== 'imagem' && s.tipo !== 'texto') return 'tipo de seção inválido';
     if (s.tipo === 'texto' && s.largura && !['p', 'm', 'g'].includes(s.largura)) return 'largura de texto inválida';
+    if (s.tipo === 'imagem' && s.categoria && !['imagem', 'desenho'].includes(s.categoria)) return 'categoria de imagem inválida';
   }
   if (p.banco !== undefined) {
     if (!Array.isArray(p.banco)) return 'banco de imagens inválido';

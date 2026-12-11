@@ -41,9 +41,10 @@ document.addEventListener('DOMContentLoaded', function () {
       document.title = P.tr(p, 'titulo') + ' — Odisse';
       var desc = document.querySelector('meta[name="description"]');
       if (desc && !pronto) desc.setAttribute('content', P.tr(p, 'descricao') || (p.titulo + (p.local ? ' — ' + p.local : '') + '. Projeto do estúdio Odisse.'));
-      lateral.innerHTML = P.titulo(p) + P.meta(p) +
+      lateral.innerHTML = P.titulo(p) + P.meta(p) + P.filtro(p) +
         (codigoPrevia ? '<p class="project__previa">' + P.esc(P.T('previa', 'Prévia — este projeto ainda não está publicado.')) + '</p>' : '');
       track.innerHTML = P.spreads(p);
+      track.removeAttribute('data-filtro');
     }
     document.querySelector('.project').classList.add('is-ready');
     iniciar(p);
@@ -84,9 +85,11 @@ document.addEventListener('DOMContentLoaded', function () {
       return spreadCenter - (viewportCenter - trackRect.left);
     }
 
-    // (re)monta os pontinhos — de novo quando o card de outros projetos chega
+    // (re)monta os pontinhos — de novo quando o card de outros projetos chega e quando o filtro
+    // muda (só os itens visíveis contam)
     function recontar() {
-      spreads = Array.prototype.slice.call(track.querySelectorAll('.spread'));
+      spreads = Array.prototype.slice.call(track.querySelectorAll('.spread'))
+        .filter(function (s) { return s.getClientRects().length > 0; });
       dots = [];
       if (dotsWrap) dotsWrap.innerHTML = '';
       if (dotsWrap && spreads.length > 1) {
@@ -210,6 +213,7 @@ document.addEventListener('DOMContentLoaded', function () {
     // um arrasto não vira clique (nos links do card de outros projetos)
     track.addEventListener('click', function (e) { if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; } }, true);
 
+    P.ligarFiltro(lateral, track, recontar);
     recontar();
   }
 });

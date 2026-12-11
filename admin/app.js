@@ -732,6 +732,10 @@ function aplicarIdioma() {
   if (ed.p) { preencherCampos(); desenharEsteira(); }
 }
 const LARGURAS = { p: 'P', m: 'M', g: 'G' };
+// categoria das imagens da sequência — no site, o filtro do projeto (Tudo · Imagens · Desenhos ·
+// Textos). Sem o campo = imagem (fotos e renders); só "desenho" é gravado.
+const CATEGORIAS = { imagem: 'Imagem', desenho: 'Desenho' };
+const CAT_TIT = { imagem: 'Imagem — fotos e renders', desenho: 'Desenho — plantas, cortes, elevações, detalhes' };
 const LARG_TIT = { p: 'Estreito — uma coluna esguia', m: 'Médio — uma coluna larga', g: 'Largo — duas colunas, para textos longos' };
 
 function slugDe(txt) {
@@ -991,7 +995,7 @@ function inserirDoBanco(b, pos) {
 }
 function trocarPeloBanco(b, i) {
   const antiga = ed.p.secoes[i];
-  ed.p.secoes[i] = secaoDoBanco(b);
+  ed.p.secoes[i] = { ...secaoDoBanco(b), ...(antiga?.categoria ? { categoria: antiga.categoria } : {}) };
   desenharEditor();
   mudou();
 }
@@ -1095,7 +1099,9 @@ function desenharEsteira() {
     return entre(i) + `<div class="caixa caixa--imagem" data-i="${i}"${s.w ? ` style="--r:${(s.w / s.h).toFixed(4)}"` : ''}>${barra}
       <div class="caixa-corpo">${src ? `<img src="${src}" alt="" draggable="false">` : '<button class="sem-img" data-acao="trocar">Escolher imagem</button>'}
       ${s._enviando ? '<div class="enviando">Enviando…</div>' : ''}</div>
-      <input class="alt" data-campo="alt" placeholder="Descrição da imagem (acessibilidade)" value="${esc(s.alt)}"></div>`;
+      <div class="img-linha"><span class="larg cat" role="group" aria-label="Categoria da imagem (filtro do site)">${Object.entries(CATEGORIAS).map(([k, r]) =>
+        `<button data-acao="cat" data-c="${k}" class="${(s.categoria === 'desenho' ? 'desenho' : 'imagem') === k ? 'ativo' : ''}" title="${CAT_TIT[k]}">${r}</button>`).join('')}</span>
+      <input class="alt" data-campo="alt" placeholder="Descrição da imagem (acessibilidade)" value="${esc(s.alt)}"></div></div>`;
   }).join('') + entre(sec.length);
 }
 
@@ -1125,7 +1131,11 @@ $('#esteira').addEventListener('click', (e) => {
   const sec = ed.p.secoes;
   if (acao === 'esq' && i > 0) [sec[i - 1], sec[i]] = [sec[i], sec[i - 1]];
   else if (acao === 'dir' && i < sec.length - 1) [sec[i + 1], sec[i]] = [sec[i], sec[i + 1]];
-  else if (acao === 'larg') { if (sec[i].largura === b.dataset.l || (!sec[i].largura && b.dataset.l === 'p')) return; sec[i].largura = b.dataset.l; }
+  else if (acao === 'cat') {
+    const c = b.dataset.c === 'desenho' ? 'desenho' : undefined;
+    if (sec[i].categoria === c) return;
+    if (c) sec[i].categoria = c; else delete sec[i].categoria;
+  } else if (acao === 'larg') { if (sec[i].largura === b.dataset.l || (!sec[i].largura && b.dataset.l === 'p')) return; sec[i].largura = b.dataset.l; }
   else if (acao === 'ver-trecho') { const id = sec[i].id; trocarModo('texto'); return mostrarTrecho(id); }
   else if (acao === 'excluir') {
     const s = sec[i];
@@ -1260,6 +1270,7 @@ async function adicionarImagens(arquivos, pos = null, substituir = false) {
       const antiga = ed.p.secoes[pos];
       secs = secs.slice(0, 1);
       secs[0].alt = antiga?.alt || '';
+      if (antiga?.categoria) secs[0].categoria = antiga.categoria;
       ed.p.secoes.splice(pos, 1, secs[0]);
     } else {
       ed.p.secoes.splice(pos, 0, ...secs);

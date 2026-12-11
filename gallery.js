@@ -390,7 +390,7 @@ document.addEventListener('DOMContentLoaded', function () {
           '</div>';
 
         var sidebar = panel.querySelector('.panel__sidebar');
-        sidebar.insertAdjacentHTML('beforeend', P.meta(p) +
+        sidebar.insertAdjacentHTML('beforeend', P.meta(p) + P.filtro(p) +
           '<button type="button" class="panel__fechar" aria-label="' + P.esc(P.T('fechar_projeto', 'Fechar projeto')) + '" title="' + P.esc(P.T('fechar_projeto', 'Fechar projeto')) + '">' +
             '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>' +
           '</button>');
@@ -431,22 +431,31 @@ document.addEventListener('DOMContentLoaded', function () {
     var dotsWrap = panel.querySelector('.panel__dots');
     if (!track) return;
 
-    var spreads = Array.prototype.slice.call(track.querySelectorAll('.spread'));
+    var spreads = [];
     var dots = [];
 
-    if (dotsWrap && spreads.length > 1) {
-      spreads.forEach(function (spread, i) {
-        var dot = document.createElement('button');
-        dot.type = 'button';
-        dot.setAttribute('aria-label', P.T('ir_conteudo', 'Ir para o conteúdo {n}', { n: i + 1 }));
-        dot.addEventListener('click', function (e) {
-          e.stopPropagation();
-          track.scrollTo({ left: centerScrollFor(track, spread), behavior: 'smooth' });
+    // (re)monta os pontinhos — de novo quando o filtro muda (só os itens visíveis contam)
+    function montarPontos() {
+      spreads = Array.prototype.slice.call(track.querySelectorAll('.spread'))
+        .filter(function (s) { return s.getClientRects().length > 0; });
+      dots = [];
+      if (dotsWrap) dotsWrap.innerHTML = '';
+      if (dotsWrap && spreads.length > 1) {
+        spreads.forEach(function (spread, i) {
+          var dot = document.createElement('button');
+          dot.type = 'button';
+          dot.setAttribute('aria-label', P.T('ir_conteudo', 'Ir para o conteúdo {n}', { n: i + 1 }));
+          dot.addEventListener('click', function (e) {
+            e.stopPropagation();
+            track.scrollTo({ left: centerScrollFor(track, spread), behavior: 'smooth' });
+          });
+          dotsWrap.appendChild(dot);
+          dots.push(dot);
         });
-        dotsWrap.appendChild(dot);
-        dots.push(dot);
-      });
+      }
     }
+    montarPontos();
+    P.ligarFiltro(panel.querySelector('.panel__sidebar'), track, function () { montarPontos(); updateActiveDot(); });
 
     function updateActiveDot() {
       if (!dots.length) {

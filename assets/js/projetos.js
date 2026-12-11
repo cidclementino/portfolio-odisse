@@ -96,18 +96,61 @@
       (local ? '<span class="place">' + esc(local) + '</span>' : '') + '</div>';
   }
 
+  // categoria de cada item da sequência, para o filtro: imagem (fotos e renders), desenho
+  // (desenhos técnicos, marcados no painel) ou texto
+  function categoria(s) {
+    if (s.tipo === 'texto') return 'texto';
+    return s.categoria === 'desenho' ? 'desenho' : 'imagem';
+  }
+
+  // filtro da sequência (Tudo · Imagens · Desenhos · Textos) — só com duas categorias ou mais
+  var FILTROS = [['imagem', 'filtro_imagens', 'Imagens'], ['desenho', 'filtro_desenhos', 'Desenhos'], ['texto', 'filtro_textos', 'Textos']];
+  function filtro(p) {
+    var tem = {};
+    (p.secoes || []).forEach(function (s) {
+      var vale = s.tipo === 'texto' ? String(tr(s, 'texto') || '').trim() : (s.ref || s.src);
+      if (vale) tem[categoria(s)] = true;
+    });
+    var ops = FILTROS.filter(function (f) { return tem[f[0]]; });
+    if (ops.length < 2) return '';
+    var rot = T('filtro_rotulo', 'Mostrar');
+    return '<div class="project__filtro" role="group" aria-label="' + esc(rot) + '">' +
+      '<span class="project__filtro-rot">' + esc(rot) + '</span>' +
+      '<div class="project__filtro-opcoes">' +
+        '<button type="button" data-filtro="" aria-pressed="true">' + esc(T('filtro_tudo', 'Tudo')) + '</button>' +
+        ops.map(function (f) { return '<button type="button" data-filtro="' + f[0] + '" aria-pressed="false">' + esc(T(f[1], f[2])) + '</button>'; }).join('') +
+      '</div></div>';
+  }
+
+  // liga os botões do filtro (delegado em `raiz`, que pode ter o conteúdo redesenhado) à sequência
+  // `track`: marca data-filtro na sequência (o CSS esconde o resto), volta ao início e avisa `aoMudar`
+  function ligarFiltro(raiz, track, aoMudar) {
+    if (!raiz || !track) return;
+    raiz.addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('.project__filtro button[data-filtro]');
+      if (!b) return;
+      e.stopPropagation();
+      var v = b.getAttribute('data-filtro');
+      if (v) track.setAttribute('data-filtro', v); else track.removeAttribute('data-filtro');
+      Array.prototype.forEach.call(b.parentNode.querySelectorAll('button'), function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+      track.scrollLeft = 0;
+      if (aoMudar) aoMudar(v);
+    });
+  }
+
   function spreads(p) {
     return (p.secoes || []).map(function (s) {
+      var cat = ' data-cat="' + categoria(s) + '"';
       if (s.tipo === 'texto') {
         var larg = s.largura === 'm' || s.largura === 'g' ? ' spread--texto-' + s.largura : '';
-        return '<div class="spread spread--texto' + larg + '"><div class="texto-bloco">' + paragrafos(tr(s, 'texto')) + '</div></div>';
+        return '<div class="spread spread--texto' + larg + '"' + cat + '><div class="texto-bloco">' + paragrafos(tr(s, 'texto')) + '</div></div>';
       }
       if (s.src) {
-        return '<div class="spread spread--imagem"><div class="frame"><img src="' + esc(s.src) + '" alt="' + esc(s.alt || p.titulo) + '" decoding="async" draggable="false"></div></div>';
+        return '<div class="spread spread--imagem"' + cat + '><div class="frame"><img src="' + esc(s.src) + '" alt="' + esc(s.alt || p.titulo) + '" decoding="async" draggable="false"></div></div>';
       }
       if (!s.ref) return '';
       var razao = s.w && s.h ? s.w / s.h : 1.5;
-      return '<div class="spread spread--imagem"><div class="frame">' +
+      return '<div class="spread spread--imagem"' + cat + '><div class="frame">' +
         '<img src="' + img(s.ref, 'm') + '" srcset="' + srcset(s.ref) + '" sizes="(max-width: 780px) calc(100vw - 32px), calc(100vh * ' + razao.toFixed(3) + ')"' +
         (s.w ? ' width="' + s.w + '" height="' + s.h + '"' : '') +
         ' alt="' + esc(tr(s, 'alt') || tr(p, 'titulo')) + '" loading="lazy" decoding="async" draggable="false">' +
@@ -181,6 +224,8 @@
     local: local,
     esc: esc,
     meta: meta,
+    filtro: filtro,
+    ligarFiltro: ligarFiltro,
     titulo: titulo,
     spreads: spreads,
     itemGaleria: itemGaleria,

@@ -28,6 +28,10 @@ Menu: **Projetos · Notícias · Páginas** | **Métricas · Ajustes** (detalhes
   apaga; excluir do banco, sim.
 - O **+** entre as caixas abre: imagem do banco, do computador ou texto.
   Arraste pelo rótulo da caixa para reordenar, ou use ← →.
+- Cada imagem da sequência tem a chave **Imagem / Desenho** (embaixo dela, ao lado da descrição):
+  fotos e renders ficam em Imagem (o padrão); plantas, cortes e detalhes, em Desenho. No site, a
+  coluna da esquerda do projeto ganha o filtro **Mostrar: Tudo · Imagens · Desenhos · Textos**
+  (só aparece quando o projeto tem duas dessas categorias ou mais).
 - Cartão de texto em três larguras — **P** (esguio, o padrão), **M** (uma
   coluna larga) e **G** (duas colunas, para textos longos).
 - Imagens são convertidas no navegador para WebP em dois tamanhos
@@ -165,6 +169,5 @@ worker/                API Cloudflare Worker + KV
 
 - **Inter** em todo o site (Manual do sistema Odisse), servida localmente.
 - Palavra **ODISSE** no topo e no rodapé, **selo da mão** no rodapé e no favicon.
-- **Pontos laterais**: três de cada lado, centrados na margem, alinhados à
-  marca do cabeçalho, ao meio da tela e ao pé — o mesmo sistema dos posts
-  3:4. Ardósia sobre fundo claro, claros sobre imagem ou fundo escuro.
+- **Pontos dos cantos**: quatro, centrados na margem lateral, alinhados à
+  marca do cabeçalho (topo) e à mesma distância da base. Ardósia sobre fundo claro, claros sobre imagem ou fundo escuro.

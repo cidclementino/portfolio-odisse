@@ -1,5 +1,5 @@
-// Seis pontos laterais — três de cada lado, centrados na margem, alinhados à
-// marca do cabeçalho, ao meio da tela e ao pé (mesmo sistema dos posts 3:4).
+// Quatro pontos, um em cada canto — centrados na margem lateral, alinhados à
+// marca do cabeçalho (topo) e à mesma distância da base da tela.
 // A cor acompanha o que está por baixo: imagem ou fundo escuro → claro;
 // fundo claro → ardósia.
 
@@ -10,7 +10,7 @@
     var wrap = document.createElement('div');
     wrap.className = 'pontos';
     wrap.setAttribute('aria-hidden', 'true');
-    ['e1', 'e2', 'e3', 'd1', 'd2', 'd3'].forEach(function (p) {
+    ['e1', 'e3', 'd1', 'd3'].forEach(function (p) {
       var s = document.createElement('span');
       s.className = 'ponto ponto--' + p;
       wrap.appendChild(s);
