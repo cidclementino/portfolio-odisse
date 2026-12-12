@@ -405,11 +405,14 @@ document.addEventListener('DOMContentLoaded', function () {
     // depois. É isso que evita a sensação de "recolhe, para, e uma
     // caixa aparece" (popup)
     var panelReady = openPanel(panel, url, slug);
+    var vezAbertura = panel._vez;
     var rowSettled = new Promise(function (resolve) {
       window.setTimeout(resolve, ROW_COLLAPSE_MS);
     });
 
     Promise.all([panelReady, rowSettled]).then(function (results) {
+      // fechado (ou reaberto) durante a abertura: a linha já voltou ao normal; não recolhe de novo
+      if (panel._vez !== vezAbertura || !panel.classList.contains('is-open')) return;
       var sidebar = results[0];
       row.classList.add('is-settled');
       info.style.transform = '';
@@ -551,6 +554,7 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
   function closePanel(panel) {
+    panel._vez = (panel._vez || 0) + 1;
     if (panel._desligar) { panel._desligar(); panel._desligar = null; }
     if (panel._registro) { panel._registro.fim(); panel._registro = null; }
     panel.classList.remove('is-open', 'is-revealed');
@@ -565,11 +569,16 @@ document.addEventListener('DOMContentLoaded', function () {
   // (ainda vazio, pronto pra receber o título) assim que o conteúdo
   // buscado estiver montado — ou null em caso de erro
   function openPanel(panel, url, slug) {
+    // cada abertura ganha um número: se o projeto for fechado (ou aberto de novo) antes de carregar,
+    // a resposta atrasada não monta o painel nem abre um registro de métricas
+    var vez = panel._vez = (panel._vez || 0) + 1;
+    var valendo = function () { return panel._vez === vez && panel.classList.contains('is-open'); };
     panel.innerHTML = '<div class="panel__loading">' + P.esc(P.T('carregando_projeto', 'Carregando projeto…')) + '</div>';
     panel.classList.add('is-open');
 
     return P.projeto(slug)
       .then(function (p) {
+        if (!valendo()) return null;
         panel.innerHTML =
           '<div class="panel__inner">' +
             '<aside class="panel__sidebar"></aside>' +
@@ -598,6 +607,7 @@ document.addEventListener('DOMContentLoaded', function () {
         return sidebar;
       })
       .catch(function (err) {
+        if (!valendo()) return null;
         panel.innerHTML =
           '<div class="panel__error">' + P.esc(P.T('erro_projeto', 'Não consegui carregar esse projeto agora.')) + ' ' +
           '<a href="' + url + '">' + P.esc(P.T('pagina_propria', 'Abrir em página própria')) + '</a>.</div>';

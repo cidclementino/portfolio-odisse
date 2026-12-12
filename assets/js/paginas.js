@@ -136,7 +136,7 @@
     }).join('');
   }
   function contato(d) {
-    return '<div class="contato__doc">' + (d.secoes || []).map(function (s, i) {
+    return '<div class="contato__doc">' + (Array.isArray(d.secoes) ? d.secoes : []).map(function (s, i) {
       var tt = tr(s, 'titulo');
       var tit = tt ? (i === 0 ? '<p class="eyebrow">' + esc(tt) + '</p>' : '<h3>' + esc(tt) + '</h3>') : '';
       var corpo = s.tipo === 'contato' ? blocoContato(s) : s.tipo === 'endereco' ? blocoEndereco(s)

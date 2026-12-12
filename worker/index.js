@@ -233,6 +233,31 @@ function validar(p, id) {
   return null;
 }
 
+// formato mínimo de cada página: o que é lista continua lista, e o conteúdo de uma página não é
+// gravado no lugar de outra (12/12/2026: uma resposta atrasada do Sobre foi salva como Contato e
+// travou o painel e a publicação do site)
+const LISTAS_PAGINA = {
+  sobre: ['nucleos', 'premiacoes', 'publicacoes', 'equipe'],
+  contato: ['secoes'],
+  noticias: ['itens', 'rss_ocultos'],
+  opcoes: ['tipologia', 'escala', 'status'],
+};
+const MARCA_PAGINA = { sobre: 'nucleos', contato: 'secoes', noticias: 'itens', privacidade: 'aviso', busca: 'estudio' };
+function validarPagina(nome, pg) {
+  for (const k of LISTAS_PAGINA[nome] || []) if (pg[k] !== undefined && !Array.isArray(pg[k])) return `${k}: precisa ser uma lista`;
+  if (nome === 'contato') {
+    if (!Array.isArray(pg.secoes)) return 'o Contato precisa da lista de seções';
+    for (const s of pg.secoes) {
+      if (!s || typeof s !== 'object' || Array.isArray(s)) return 'seção do Contato inválida';
+      if (s.itens !== undefined && !Array.isArray(s.itens)) return 'links do Contato inválidos';
+    }
+  }
+  for (const [outra, chave] of Object.entries(MARCA_PAGINA)) {
+    if (outra !== nome && pg[chave] !== undefined) return `o conteúdo enviado parece ser da página ${outra}, não de ${nome}`;
+  }
+  return null;
+}
+
 // imagens usadas em qualquer objeto ({ ref } em qualquer profundidade)
 function refsDe(obj, refs = new Set()) {
   if (Array.isArray(obj)) obj.forEach((x) => refsDe(x, refs));
@@ -1044,6 +1069,8 @@ async function rotaAdmin(request, env, ctx, kv, url, recurso, id, id2) {
         let pg;
         try { pg = JSON.parse(txt); } catch { return erro('JSON inválido', 400); }
         if (!pg || typeof pg !== 'object' || Array.isArray(pg)) return erro('conteúdo inválido', 400);
+        const problema = validarPagina(id, pg);
+        if (problema) return erro(problema, 400);
         if ([...refsDe(pg)].some((r) => !ID.test(r))) return erro('imagem inválida', 400);
         await gravarPagina(kv, ctx, id, pg, motivo);
         return json({ ok: true, atualizado: pg.atualizado });
@@ -1135,7 +1162,7 @@ async function rotaAdmin(request, env, ctx, kv, url, recurso, id, id2) {
 
     if (recurso === 'imagens' && id && request.method === 'PUT') {
       const tipo = request.headers.get('Content-Type') || 'image/webp';
-      if (!tipo.startsWith('image/')) return erro('só imagens', 415);
+      if (!/^image\/(webp|jpeg|png|avif)$/.test(tipo)) return erro('só imagens WebP, JPEG, PNG ou AVIF', 415);
       const corpo = await request.arrayBuffer();
       if (corpo.byteLength > MAX_IMG) return erro('imagem grande demais', 413);
       await kv.put(`img:${id}`, corpo, { metadata: { tipo } });

@@ -88,14 +88,16 @@ async function reduzir(bmp, max) {
   if (!blob || blob.type !== 'image/webp') blob = await new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.86));
   return { blob, w, h };
 }
-async function enviarImagem(arquivo) {
+// destino: projeto do Universo ({ universo, versoes }) ou null (imagem só do site: páginas e projetos sem Universo).
+// Antes a decisão vinha de ed.p — o último projeto aberto —, e a foto do Sobre podia ir para o Acervo de um projeto.
+async function enviarImagem(arquivo, destino = null) {
   const bmp = await createImageBitmap(arquivo, { imageOrientation: 'from-image' });
   const grande = await reduzir(bmp, 2400);
   const media = await reduzir(bmp, 1200);
   const pequena = await reduzir(bmp, 960);
   bmp.close?.();
   // projeto ligado ao Universo: a imagem entra no Acervo (pública, ligada ao projeto)
-  if (ed.p?.universo) return paraAcervo({ nome: arquivo.name, g: grande.blob, m: media.blob, s: pequena.blob, w: grande.w, h: grande.h });
+  if (destino?.universo) return paraAcervo(destino, { nome: arquivo.name, g: grande.blob, m: media.blob, s: pequena.blob, w: grande.w, h: grande.h });
   const ref = novoId();
   await nuvem.imagem(ref, grande.blob);
   await nuvem.imagem(`${ref}-m`, media.blob);
@@ -111,14 +113,14 @@ const sha256 = async (blob) => [...new Uint8Array(await crypto.subtle.digest('SH
   .map((b) => b.toString(16).padStart(2, '0')).join('');
 
 // envia as três versões para o Acervo; a mesma imagem já pública só ganha a ligação ao projeto
-async function paraAcervo({ nome, g, m, s, w, h, alt = '' }) {
-  const r = await nuvem.acervoNova(ed.p.universo, { nome_original: nome || 'imagem.webp', tipo_mime: g.type, sha256: await sha256(g),
+async function paraAcervo(destino, { nome, g, m, s, w, h, alt = '' }) {
+  const r = await nuvem.acervoNova(destino.universo, { nome_original: nome || 'imagem.webp', tipo_mime: g.type, sha256: await sha256(g),
     largura: w, altura: h, texto_alternativo: alt || null });
   const arq = r.registro.id;
   if (!r.ja_existia) {
     for (const [v, blob] of [['g', g], ['m', m], ['s', s]]) await nuvem.acervoConteudo(arq, v, blob);
   }
-  ed.acervoVersao.set(arq, r.registro.versao);
+  destino.versoes?.set(arq, r.registro.versao);
   return { ref: ACERVO + arq, w: r.registro.largura || w, h: r.registro.altura || h, ...(r.ja_existia && r.registro.texto_alternativo ? { alt: r.registro.texto_alternativo } : {}) };
 }
 
@@ -191,8 +193,11 @@ function descreverNoAcervo(ref, alt) {
 
 // Leva as imagens do banco que estão só no site para o Acervo (públicas, ligadas ao projeto) e troca as refs.
 async function importarParaAcervo() {
-  const locais = ed.p.banco.filter((b) => b.ref && !doAcervo(b.ref));
-  if (!locais.length || !ed.p.universo) return;
+  // tudo fica preso ao projeto em que a importação começou (o editor pode trocar de projeto no meio)
+  const p = ed.p;
+  const destino = { universo: p.universo, versoes: ed.acervoVersao };
+  const locais = p.banco.filter((b) => b.ref && !doAcervo(b.ref));
+  if (!locais.length || !p.universo) return;
   if (!confirm(`Levar ${locais.length} ${locais.length === 1 ? 'imagem' : 'imagens'} ao Acervo do Universo? Entram públicas e ligadas ao projeto; depois, salve o projeto.`)) return;
   const bt = $('#btLevarAcervo');
   bt.disabled = true;
@@ -203,11 +208,11 @@ async function importarParaAcervo() {
     try {
       const baixar = async (suf) => { const r = await fetch(`${API}/img/${b.ref}${suf}`); if (!r.ok) throw new Error(`imagem ${suf || 'grande'} não encontrada`); return r.blob(); };
       const [g, m, s] = [await baixar(''), await baixar('-m'), await baixar('-s')];
-      const novo = await paraAcervo({ nome: `${ed.p.slug || 'projeto'}-${b.ref}.webp`, g, m, s, w: b.w, h: b.h, alt: b.alt });
+      const novo = await paraAcervo(destino, { nome: `${p.slug || 'projeto'}-${b.ref}.webp`, g, m, s, w: b.w, h: b.h, alt: b.alt });
       const antiga = b.ref;
       Object.assign(b, novo, { alt: b.alt || novo.alt || '' });
-      ed.p.secoes.forEach((sec) => { if (sec.tipo === 'imagem' && sec.ref === antiga) Object.assign(sec, { ref: novo.ref, w: novo.w, h: novo.h }); });
-      if (ed.p.capa?.ref === antiga) ed.p.capa = { ...ed.p.capa, ref: novo.ref };
+      p.secoes.forEach((sec) => { if (sec.tipo === 'imagem' && sec.ref === antiga) Object.assign(sec, { ref: novo.ref, w: novo.w, h: novo.h }); });
+      if (p.capa?.ref === antiga) p.capa = { ...p.capa, ref: novo.ref };
       if (b.alt && !novo.alt) descreverNoAcervo(novo.ref, b.alt);
       ok++;
     } catch (err) {
@@ -216,6 +221,10 @@ async function importarParaAcervo() {
   }
   bt.disabled = false;
   bt.textContent = 'Levar ao Acervo';
+  if (ed.p !== p) {
+    aviso(`O projeto “${p.titulo || 'sem título'}” foi fechado durante a importação. Abra-o e clique de novo em Levar ao Acervo — as imagens já enviadas não se repetem.`, true);
+    return;
+  }
   desenharEditor();
   mudou();
   desenharImportar();
@@ -372,7 +381,15 @@ function desenharLista() {
 const RELEV = [['alta', 'Alta'], ['media', 'Média'], ['baixa', 'Baixa']];
 
 // grava um campo do projeto direto da lista (lê o projeto inteiro, troca o campo, grava)
-async function gravarCampo(id, campo, valor) {
+const filaCampo = new Map();
+function gravarCampo(id, campo, valor) {
+  const antes = filaCampo.get(id) || Promise.resolve();
+  const vez = antes.catch(() => {}).then(() => gravarCampoAgora(id, campo, valor));
+  filaCampo.set(id, vez);
+  vez.finally(() => { if (filaCampo.get(id) === vez) filaCampo.delete(id); }).catch(() => {});
+  return vez;
+}
+async function gravarCampoAgora(id, campo, valor) {
   const p = await nuvem.ler(id);
   p[campo] = valor;
   traduzirEscolhas(p);
@@ -441,11 +458,7 @@ $('#lista').addEventListener('change', async (e) => {
   const visivel = e.target.checked;
   e.target.disabled = true;
   try {
-    const p = await nuvem.ler(id);
-    p.visivel = visivel;
-    const res = await nuvem.gravar(p);
-    indice[indice.findIndex((r) => r.id === id)] = res.resumo;
-    desenharLista();
+    await gravarCampo(id, 'visivel', visivel);
     aviso(visivel ? 'Projeto visível no site.' : 'Projeto escondido do site.');
   } catch (err) {
     e.target.checked = !visivel;
@@ -757,7 +770,9 @@ function montarBanco(p) {
   return out;
 }
 
+let edPedido = 0;
 async function abrirEditor(id) {
+  const pedido = ++edPedido;
   carregarOpcoes();
   ed.sujo = false;
   ed.enviando = 0;
@@ -766,13 +781,18 @@ async function abrirEditor(id) {
   if (id) {
     $('#esteira').innerHTML = '<p class="esteira-vazia">Carregando…</p>';
     $('#banco').innerHTML = '';
+    let p;
     try {
-      ed.p = await nuvem.ler(id);
+      p = await nuvem.ler(id);
     } catch (err) {
+      if (pedido !== edPedido) return;
       aviso(`Não foi possível abrir o projeto: ${err.message}`, true);
       location.hash = '#/projetos';
       return;
     }
+    // outro projeto foi aberto enquanto este carregava: a resposta atrasada não entra no editor
+    if (pedido !== edPedido) return;
+    ed.p = p;
   } else {
     ed.p = { id: novoId(), titulo: '', slug: '', local: 'João Pessoa, Brasil', ano: String(new Date().getFullYear()), cliente: '', tipologia: '', area: '', status: '', visivel: false, capa: null, banco: [], textos: [], secoes: [] };
   }
@@ -792,7 +812,7 @@ async function abrirEditor(id) {
   if (ed.novo) setTimeout(() => $('#fTitulo').focus(), 50);
   ed.acervoVersao = new Map();
   desenharUniverso();
-  if (ed.p.universo) { const sujo = ed.sujo; await juntarAcervo(); ed.sujo = sujo; desenharImportar(); }
+  if (ed.p.universo) { const sujo = ed.sujo; await juntarAcervo(); if (pedido !== edPedido) return; ed.sujo = sujo; desenharImportar(); }
 }
 
 function estado(e, txt) {
@@ -1261,6 +1281,8 @@ $('#arquivo').addEventListener('change', (e) => {
 // Envia arquivos: todos entram no banco; com `pos`, entram também na sequência
 // (com `substituir`, o primeiro troca a imagem daquela posição).
 async function adicionarImagens(arquivos, pos = null, substituir = false) {
+  const p = ed.p; // o projeto em que as imagens entram (o editor pode trocar de projeto no meio do envio)
+  const destino = { universo: p.universo, versoes: ed.acervoVersao };
   const lote = arquivos.map((f) => ({ ref: '', alt: '', _preview: URL.createObjectURL(f), _enviando: true, _arq: f }));
   ed.p.banco.push(...lote);
   let secs = [];
@@ -1285,16 +1307,19 @@ async function adicionarImagens(arquivos, pos = null, substituir = false) {
   for (const b of lote) {
     const ligadas = secs.filter((s) => s._banco === b);
     try {
-      const r = await enviarImagem(b._arq);
+      const r = await enviarImagem(b._arq, destino);
       Object.assign(b, r);
       ligadas.forEach((s) => Object.assign(s, r));
     } catch (err) {
       aviso(`Uma imagem não foi enviada: ${err.message}`, true);
-      ed.p.banco.splice(ed.p.banco.indexOf(b), 1);
-      ligadas.forEach((s) => { const i = ed.p.secoes.indexOf(s); if (i >= 0) ed.p.secoes.splice(i, 1); });
+      p.banco.splice(p.banco.indexOf(b), 1);
+      ligadas.forEach((s) => { const i = p.secoes.indexOf(s); if (i >= 0) p.secoes.splice(i, 1); });
     }
     delete b._enviando; delete b._arq;
     ligadas.forEach((s) => { delete s._enviando; delete s._banco; });
+    // saiu do projeto durante o envio: o contador e a tela já são de outro projeto
+    // (antes o contador ficava negativo e o Salvar do projeto novo parava de funcionar)
+    if (ed.p !== p) continue;
     ed.enviando--;
     desenharEditor();
     estado(ed.enviando ? 'enviando' : 'pendente', ed.enviando ? `Enviando ${ed.enviando}…` : 'Alterações não salvas');
@@ -2574,22 +2599,25 @@ $('#pagArquivo').addEventListener('change', async (e) => {
   const arq = e.target.files[0];
   e.target.value = '';
   const cam = pg.alvoImg;
-  if (!arq || !cam) return;
-  const nome = pg.nome;
+  if (!arq || !cam || !pg.d) return;
+  const pedido = pgPedido;
   const temp = { _preview: URL.createObjectURL(arq), _enviando: true };
   porCaminho(pg.d, cam, temp);
   pg.enviando++;
   desenharPagina();
   pagMudou();
   try {
-    const r = await enviarImagem(arq);
-    if (pg.nome === nome && pegarCaminho(pg.d, cam) === temp) porCaminho(pg.d, cam, r);
+    const r = await enviarImagem(arq, null);
+    if (pedido === pgPedido && pegarCaminho(pg.d, cam) === temp) porCaminho(pg.d, cam, r);
   } catch (err) {
     aviso(`A imagem não foi enviada: ${err.message}`, true);
-    if (pegarCaminho(pg.d, cam) === temp) porCaminho(pg.d, cam, null);
+    if (pedido === pgPedido && pegarCaminho(pg.d, cam) === temp) porCaminho(pg.d, cam, null);
   }
+  // a página foi trocada durante o envio: o contador já é da outra abertura
+  if (pedido !== pgPedido) return;
   pg.enviando--;
-  if (pg.nome === nome) { desenharPagina(); pagMudou(); }
+  desenharPagina();
+  pagMudou();
 });
 
 // tira campos internos (_preview, _enviando) e imagens ainda sem envio

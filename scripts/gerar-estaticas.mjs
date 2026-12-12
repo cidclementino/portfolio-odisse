@@ -210,7 +210,9 @@ const ogPadrao = (await ogDe(busca.imagem?.ref)) || primeiraOg;
 const ARQ_PAGINAS = path.join(RAIZ, '_data/paginas.json');
 const reservaPaginas = fs.existsSync(ARQ_PAGINAS) ? JSON.parse(fs.readFileSync(ARQ_PAGINAS, 'utf8')) : {};
 const contatoNuvem = (await pegar('/api/paginas/contato')) || reservaPaginas.contato || {};
-const secoesContato = contatoNuvem.secoes || [];
+// Contato com formato errado não derruba a publicação inteira (12/12/2026): a ficha sai sem esses dados
+const secoesContato = Array.isArray(contatoNuvem.secoes) ? contatoNuvem.secoes : [];
+if (!Array.isArray(contatoNuvem.secoes)) console.warn('::warning::Contato na nuvem sem a lista de seções — ficha do Google sem e-mail, telefone e endereço.');
 const cont = secoesContato.find((x) => x.tipo === 'contato') || {};
 const endC = secoesContato.find((x) => x.tipo === 'endereco');
 const end = endC
