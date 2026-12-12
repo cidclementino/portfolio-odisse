@@ -239,7 +239,7 @@ function validar(p, id) {
 const LISTAS_PAGINA = {
   sobre: ['nucleos', 'premiacoes', 'publicacoes', 'equipe'],
   contato: ['secoes'],
-  noticias: ['itens', 'rss_ocultos'],
+  noticias: ['itens', 'rss_ocultos', 'feeds'],
   opcoes: ['tipologia', 'escala', 'status'],
 };
 const MARCA_PAGINA = { sobre: 'nucleos', contato: 'secoes', noticias: 'itens', privacidade: 'aviso', busca: 'estudio' };
@@ -374,7 +374,7 @@ function resumirTxt(t, max = 280) {
 }
 const httpOk = (u) => /^https:\/\/[^\s"'<>]+$/i.test(u || '');
 
-function lerRss(xml) {
+function lerRss(xml, fonte = 'Elaia') {
   const tag = (bloco, nome) => {
     const m = bloco.match(new RegExp(`<${nome}(?:\\s[^>]*)?>([\\s\\S]*?)</${nome}>`, 'i'));
     return m ? m[1] : '';
@@ -394,7 +394,7 @@ function lerRss(xml) {
       titulo: semTags(tag(b, 'title')),
       texto: resumirTxt(semTags(tag(b, 'description')) || semTags(conteudo)),
       url: httpOk(url) ? url : '',
-      fonte: 'Elaia',
+      fonte,
       data: Number.isNaN(data.getTime()) ? '' : data.toISOString().slice(0, 10),
       imagem_url: httpOk(img) ? img : '',
     });
@@ -419,14 +419,16 @@ async function buscarTexto(url, ms = 6000) {
 }
 
 // textos da Elaia: guardados por 1 hora; se o Substack não responder, fica a cópia anterior
-async function rss(kv, url, forcar = false, ctx = null) {
-  const cache = await kv.get('rss:cache', 'json');
+// cada feed tem a sua cópia (rss:cache:<hash do endereço>); o primeiro feed aproveita a cópia antiga
+async function rss(kv, url, forcar = false, ctx = null, fonte = 'Elaia') {
+  const chave = `rss:cache:${await hash(url)}`;
+  const cache = (await kv.get(chave, 'json')) || (await kv.get('rss:cache', 'json'));
   const fresco = cache && cache.url === url && Date.now() - cache.t < RSS_MS;
   if (fresco && !forcar) return cache.itens;
   const atualizar = async () => {
     try {
-      const itens = lerRss(await buscarTexto(url));
-      await kv.put('rss:cache', JSON.stringify({ t: Date.now(), url, itens }));
+      const itens = lerRss(await buscarTexto(url), fonte);
+      await kv.put(chave, JSON.stringify({ t: Date.now(), url, itens }));
       return itens;
     } catch (e) {
       return cache && cache.url === url ? cache.itens : [];
@@ -455,12 +457,14 @@ async function noticias(kv, ctx) {
     imagem: x.imagem?.ref ? { ref: x.imagem.ref, w: x.imagem.w, h: x.imagem.h } : null,
     imagem_url: httpOk(x.imagem_url) ? x.imagem_url : '',
   }));
-  let elaia = [];
-  if (d.mostrar_rss !== false) {
-    const ocultos = new Set(d.rss_ocultos || []);
-    elaia = (await rss(kv, httpOk(d.rss) ? d.rss : RSS_PADRAO, false, ctx)).filter((x) => !ocultos.has(x.url));
-  }
-  return [...proprias, ...elaia].sort((a, b) => (b.data || '').localeCompare(a.data || ''));
+  // feeds (vários desde 12/12/2026); páginas salvas antes têm só rss + mostrar_rss
+  const feeds = Array.isArray(d.feeds) ? d.feeds : [{ nome: 'Elaia', url: d.rss, mostrar: d.mostrar_rss !== false }];
+  const ocultos = new Set(d.rss_ocultos || []);
+  const lidos = await Promise.all(feeds.filter((f) => f && f.mostrar !== false && httpOk(f.url || (feeds.length === 1 ? RSS_PADRAO : '')))
+    .slice(0, 6)
+    .map((f) => rss(kv, httpOk(f.url) ? f.url : RSS_PADRAO, false, ctx, curto(f.nome, 60) || 'Elaia').catch(() => [])));
+  const externos = lidos.flat().filter((x) => !ocultos.has(x.url));
+  return [...proprias, ...externos].sort((a, b) => (b.data || '').localeCompare(a.data || ''));
 }
 
 // título, descrição, imagem e data de uma página externa (para pré-preencher um link nas notícias)

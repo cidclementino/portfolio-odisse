@@ -75,7 +75,8 @@
   function sobre(d) {
     EQUIPE_DO_UNIVERSO = !!d.equipe_do_universo;
     var t = d.titulos || {};
-    var anoDesc = function (it) { var ds = tr(it, 'descricao'); return '<p><strong>' + esc(it.ano) + '</strong>' + (it.ano && ds ? ' — ' : '') + inline(ds) + '</p>'; };
+    // com link (opcional, desde 12/12/2026), a descrição leva à matéria ou ao prêmio
+    var anoDesc = function (it) { var ds = tr(it, 'descricao'); return '<p><strong>' + esc(it.ano) + '</strong>' + (it.ano && ds ? ' — ' : '') + (it.link && linkSeguro(it.link) ? link(it.link, ds) : inline(ds)) + '</p>'; };
     var foto = img(d.foto, true);
     var premios = (d.premiacoes || []).length, pubs = (d.publicacoes || []).length;
     return '' +
@@ -165,7 +166,7 @@
     var url = x.url && linkSeguro(x.url) ? x.url : '';
     var alvo = url && externo(url) ? ' target="_blank" rel="noopener"' : '';
     var src = urlImg(x);
-    var fonte = x.tipo === 'elaia' ? 'Elaia' : (x.fonte || '');
+    var fonte = x.fonte || (x.tipo === 'elaia' ? 'Elaia' : '');
     var longo = !url && String(txt).length > 320;
     return '<article class="noticia' + (src ? ' noticia--img' : '') + '">' +
       (src ? (url ? '<a class="noticia__img" href="' + esc(url) + '"' + alvo + ' tabindex="-1" aria-hidden="true">' : '<span class="noticia__img">') +

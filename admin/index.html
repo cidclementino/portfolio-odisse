@@ -251,30 +251,30 @@
 
   <!-- ===================== PÁGINAS (Sobre e Contato) ===================== -->
   <main class="pagina pagina-ed" id="paginaEd">
-    <div class="sec-cab linha pag-cab">
-      <div>
-        <h1 id="pagTitulo">Página</h1>
-        <p id="pagInfo"></p>
-      </div>
-      <div class="ed-salvar">
-        <span class="sinc" id="pagSinc" data-estado="pronto"><span class="bolinha"></span><span id="pagSincTxt"></span></span>
-        <div class="seg idioma-seg" role="group" aria-label="Idioma do conteúdo" id="pagIdioma" title="Escrever a versão em inglês dos textos">
-          <button data-idioma="pt" class="ativo">PT</button><button data-idioma="en">EN</button>
+    <div class="pp-topo">
+      <nav class="pp-abas" id="pagAbas" aria-label="Páginas">
+        <a href="#/sobre" data-pag="sobre">Sobre</a><a href="#/contato" data-pag="contato">Contato</a><a href="#/privacidade" data-pag="privacidade">Privacidade</a>
+      </nav>
+      <div class="pp-cab-pag">
+        <div class="pp-tit-pag">
+          <h1 id="pagTitulo">Página</h1>
+          <span class="sinc" id="pagSinc" data-estado="pronto"><span class="bolinha"></span><span id="pagSincTxt"></span></span>
+          <span class="pp-info" id="pagInfo"></span>
         </div>
-        <button class="bt" id="pagVersoes" title="Versões anteriores desta página">Versões</button>
-        <a class="bt" id="pagVer" href="#" target="_blank" rel="noopener">Ver no site ↗</a>
-        <button class="bt-forte" id="pagSalvar" title="Salvar na nuvem (Ctrl+S)">Salvar</button>
+        <div class="pp-acoes-pag">
+          <div class="seg idioma-seg" role="group" aria-label="Idioma do conteúdo" id="pagIdioma" title="Escrever a versão em inglês dos textos">
+            <button data-idioma="pt" class="ativo">PT</button><button data-idioma="en">EN</button>
+          </div>
+          <button class="pp-lk" id="pagVersoes" title="Versões anteriores desta página">Versões</button>
+          <a class="pp-lk" id="pagVer" href="#" target="_blank" rel="noopener">Ver no site ↗</a>
+          <button class="bt-forte" id="pagSalvar" title="Salvar na nuvem (Ctrl+S)">Salvar</button>
+        </div>
       </div>
     </div>
-    <details class="formato">
-      <summary>Como escrever os textos</summary>
-      <div><span><kbd>Enter</kbd> quebra a linha</span>
-      <span>linha em branco abre novo parágrafo</span>
-      <span>link: <code>[texto](https://…)</code></span>
-      <span>e-mail: <code>[contato@…](mailto:contato@…)</code></span>
-      <span>negrito: <code>**texto**</code></span></div>
-    </details>
-    <div id="pagForm"></div>
+    <div class="pp-corpo" id="pagCorpo">
+      <nav class="pp-indice" id="pagIndice" aria-label="Nesta página"></nav>
+      <div id="pagForm"></div>
+    </div>
     <input type="file" id="pagArquivo" accept="image/*" hidden>
   </main>
 

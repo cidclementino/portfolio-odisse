@@ -250,11 +250,12 @@ const GRUPO_DE = Object.fromEntries(Object.entries(GRUPOS).flatMap(([g, l]) => l
 function mostrar(v, menu = v === 'editor' ? 'projetos' : v) {
   vista = v;
   const grupo = GRUPO_DE[menu];
-  document.body.className = `vista-${v}${grupo ? ' com-sub' : ''}`;
+  const comSub = grupo && grupo !== 'paginas';
+  document.body.className = `vista-${v}${comSub ? ' com-sub' : ''}`;
   if (v !== 'editor') fecharSeletor();
   fecharGaveta();
   $$('.menu a').forEach((a) => a.classList.toggle('ativo', a.dataset.menu === (grupo || menu)));
-  $('#submenu').innerHTML = grupo ? GRUPOS[grupo].map(([k, rot]) =>
+  $('#submenu').innerHTML = comSub ? GRUPOS[grupo].map(([k, rot]) =>
     `<a href="#/${k}"${k === menu ? ' class="ativo" aria-current="page"' : ''}>${rot}</a>`).join('') : '';
   // "Páginas" e "Ajustes" voltam para a última parte aberta do grupo
   if (grupo) { const a = $(`.menu a[data-menu="${grupo}"]`); if (a) a.href = `#/${menu}`; }
@@ -2071,6 +2072,11 @@ async function abrirPagina(nome) {
   $('#paginaEd').dataset.nome = nome;
   $('#pagInfo').textContent = '';
   $('#pagForm').innerHTML = '<p class="vazio">Carregando…</p>';
+  $('#pagIndice').innerHTML = '';
+  $$('#pagAbas a').forEach((a) => a.classList.toggle('ativo', a.dataset.pag === nome));
+  pg.equipe = undefined;
+  pg.abertas = new Set();
+  fecharMenu();
   estadoPag('pronto');
   $('#pagSalvar').disabled = true;
   let d;
@@ -2099,7 +2105,8 @@ async function abrirPagina(nome) {
   pg.d = d;
   let convertida = false;
   try {
-    if (nome === 'noticias') { pg.d.itens = (pg.d.itens || []).sort(porData); pg.d.rss_ocultos ||= []; }
+    if (nome === 'noticias') { pg.d.itens = (pg.d.itens || []).sort(porData); pg.d.rss_ocultos ||= []; prepararFeeds(pg.d); }
+    if (nome === 'sobre') carregarEquipe();
     if (nome === 'contato' && !Array.isArray(pg.d.secoes)) throw new Error('o conteúdo salvo não tem a lista de seções do Contato — restaure uma versão anterior em Versões');
     convertida = nome === 'contato' && separarContato(pg.d);
     desenharPagina();
@@ -2199,8 +2206,9 @@ function fTituloCartao(cam, ph) {
 
 const NOVOS = {
   nucleos: () => ({ nome: '', link_texto: '', link_url: '', descricao: '' }),
-  premiacoes: () => ({ ano: String(new Date().getFullYear()), descricao: '' }),
-  publicacoes: () => ({ ano: String(new Date().getFullYear()), descricao: '' }),
+  premiacoes: () => ({ ano: String(new Date().getFullYear()), descricao: '', link: '' }),
+  publicacoes: () => ({ ano: String(new Date().getFullYear()), descricao: '', link: '' }),
+  feeds: () => ({ nome: '', url: '', mostrar: true }),
   equipe: () => ({ nome: '', cargo: '', foto: null, bio: '' }),
   secoes: () => ({ titulo: '', texto: '' }),
   redes: () => ({ nome: '', url: '' }),
@@ -2209,8 +2217,8 @@ const NOVOS = {
 const NOVA_SECAO = {
   texto: () => ({ tipo: 'texto', titulo: '', texto: '' }),
   contato: () => ({ tipo: 'contato', titulo: 'Contato', email: '', telefone: '', whatsapp: '' }),
-  endereco: () => ({ tipo: 'endereco', titulo: 'Endereço', logradouro: '', caixa_postal: '', bairro: '', cidade: '', uf: '', cep: '' }),
-  links: () => ({ tipo: 'links', titulo: 'Redes sociais', itens: [{ nome: '', url: '' }] }),
+  endereco: () => ({ tipo: 'endereco', titulo: 'Endereço', logradouro: '', rua: '', numero: '', complemento: '', caixa_postal: '', bairro: '', cidade: '', uf: '', cep: '' }),
+  links: () => ({ tipo: 'links', titulo: 'Redes sociais', itens: [{ nome: 'Instagram', url: '', rede: 'instagram' }] }),
 };
 
 // contador de caracteres para descrições (o Google mostra ~155)
@@ -2263,61 +2271,137 @@ function formBusca() {
 }
 
 // ordem do site: abertura · equipe · núcleos · premiações · publicações (as notícias vêm da aba Notícias)
+// ================================================================== páginas em blocos partidos
+// (Sobre, Contato, Privacidade e Notícias — padrão da Biblioteca › Padrões de interface do Universo:
+// cabeçalho da seção fora da caixa, bandeja com 4 px de recuo e cartão branco partido em células)
+
+// campo com versão em inglês: no modo EN edita <campo>_en e mostra o português como dica
+const camEn = (cam, tr) => (tr && pg.idioma === 'en' ? cam + '_en' : cam);
+function pIn(cam, opc = {}) {
+  const c = camEn(cam, opc.tr);
+  const en = c !== cam;
+  const v = pegarCaminho(pg.d, c);
+  const val = v ?? (en ? '' : opc.padrao ?? '');
+  const ph = en ? pegarCaminho(pg.d, cam) || opc.padrao || '' : opc.ph || '';
+  return `<input class="pp-in${en ? ' traduz' : ''}${opc.forte ? ' forte' : ''}" type="${opc.tipo || 'text'}" data-cam="${c}" value="${esc(val)}"${ph ? ` placeholder="${esc(ph)}"` : ''}${opc.rot ? ` aria-label="${esc(opc.rot)}"` : ''}${opc.attrs || ''}>`;
+}
+function pArea(cam, opc = {}) {
+  const c = camEn(cam, opc.tr);
+  const en = c !== cam;
+  const ph = en ? pegarCaminho(pg.d, cam) || '' : opc.ph || '';
+  const cls = opc.texto ? 'pp-texto' : `pp-in${opc.longo ? ' longo' : ''}`;
+  return `<textarea class="${cls}${en ? ' traduz' : ''}" data-cam="${c}" rows="${opc.linhas || 3}"${ph ? ` placeholder="${esc(ph)}"` : ''}${opc.rot ? ` aria-label="${esc(opc.rot)}"` : ''}>${esc(pegarCaminho(pg.d, c))}</textarea>`;
+}
+const rotEn = (rot, tr) => (tr && pg.idioma === 'en' ? `${rot} · EN` : rot);
+const pCampo = (rot, html, cls = '') => `<label${cls ? ` class="${cls}"` : ''}><span>${rot}</span>${html}</label>`;
+// título da seção no site, editável no próprio cabeçalho
+function pTitulo(cam, padrao, tr = true) {
+  const c = camEn(cam, tr);
+  const en = c !== cam;
+  const v = pegarCaminho(pg.d, c);
+  const ph = en ? pegarCaminho(pg.d, cam) || padrao : padrao;
+  return `<input data-cam="${c}" class="${en ? 'traduz' : ''}" value="${esc(v ?? (en ? '' : padrao))}" placeholder="${esc(ph)}" aria-label="Título da seção no site${en ? ' (inglês)' : ''}" title="Título da seção no site — clique para editar">`;
+}
+const pCab = (h2, lado = '') => `<div class="pp-cab"><h2>${h2}</h2>${lado ? `<div class="pp-cab-lado">${lado}</div>` : ''}</div>`;
+const pSec = (id, cab, corpo, nota = '') => `<section class="pp-sc" id="pp-${id}">${cab}<div class="pp-bj"><div class="pp-ct">${corpo}</div></div>${nota ? `<p class="pp-hn">${nota}</p>` : ''}</section>`;
+const pMenu = (lista, i, n) => `<button type="button" class="pp-ic" data-acao="menu" data-lista="${lista}" data-i="${i}" data-n="${n}" aria-label="Mais ações">⋯</button>`;
+const pAdd = (lista, rot) => `<button type="button" class="pp-ac" data-acao="item-novo" data-lista="${lista}">+ ${rot}</button>`;
+const AJUDA = `<details class="pp-ajuda"><summary><i aria-hidden="true">?</i>Como escrever</summary><p>Linha em branco: novo parágrafo.<br>[texto](https://…): link.<br>[contato@…](mailto:contato@…): e-mail.<br>**texto**: negrito.</p></details>`;
+
+// ---- coluna "Nesta página"
+function indiceHtml() {
+  if (!pg.d) return '';
+  const ix = (id, rot, n) => `<button type="button" class="pp-ix" data-ir="${id}">${esc(rot)}${n !== undefined ? `<small>${n}</small>` : ''}</button>`;
+  if (pg.nome === 'sobre') {
+    const n = (k) => (pg.d[k] || []).length;
+    return '<b>Nesta página</b>' + ix('titulo', 'Título da página') + ix('apresentacao', 'Apresentação') + ix('equipe', 'Equipe', '↗')
+      + ix('nucleos', 'Núcleos', n('nucleos')) + ix('premiacoes', 'Premiações', n('premiacoes')) + ix('publicacoes', 'Publicações', n('publicacoes'))
+      + '<a class="pp-ix" href="#/noticias">Notícias <small>→</small></a>' + AJUDA;
+  }
+  if (pg.nome === 'contato') {
+    return '<b>Seções, na ordem do site</b>' + (pg.d.secoes || []).map((s, i) =>
+      `<button type="button" class="pp-ix" data-ir="s${i}" data-i="${i}" draggable="true"><span class="alca" aria-hidden="true">⋮⋮</span>${esc(tr(s, 'titulo') || TIPOS_CONTATO[s.tipo || 'texto'])}</button>`).join('')
+      + '<p class="pp-nota">Arraste para mudar a ordem.</p><b class="pp-sub">Nova seção</b><div class="pp-novas">'
+      + Object.entries(TIPOS_CONTATO).map(([k, rot]) => `<button type="button" data-acao="secao-nova" data-tipo="${k}">+ ${rot}</button>`).join('') + '</div>' + AJUDA;
+  }
+  if (pg.nome === 'privacidade') return '<b>Nesta página</b>' + ix('aviso', 'Aviso de cookies') + ix('politica', 'Política de privacidade') + AJUDA;
+  return '';
+}
+const tr = (o, k) => (o ? o[k] : '') || '';
+
+// ---- Sobre
+function fotoCelula(cam, rot) {
+  const v = pegarCaminho(pg.d, cam) || {};
+  const src = v._preview || (v.ref ? imgUrl(v.ref) : v.src || '');
+  return `<div><span class="pp-rot">${rot}</span><div class="pp-foto">${src ? `<img src="${esc(src)}" alt="">` : 'Sem foto'}${v._enviando ? '<b>Enviando…</b>' : ''}</div>
+    <button type="button" class="pp-ac" data-acao="img" data-cam="${cam}" style="align-self:flex-start">${src ? 'Trocar foto' : 'Escolher foto'}</button></div>`;
+}
+function equipeHtml() {
+  if (pg.equipe === undefined) return '<div class="pp-vazio">Lendo a equipe do Universo…</div>';
+  if (!pg.equipe || !pg.equipe.length) return '<div class="pp-vazio">Ninguém marcado “aparece no site” no Universo.</div>';
+  return '<div class="pp-eqg" aria-label="Prévia da equipe, só leitura">' + pg.equipe.map((p) => {
+    const ref = p.foto?.ref;
+    return `<div><div class="pp-foto">${ref ? `<img src="${esc(`${API}/img/${ref}-s`)}" alt="" loading="lazy">` : 'Sem foto'}</div>
+      <b>${esc(p.nome)}</b><span>${esc(pg.idioma === 'en' ? p.cargo_en || p.cargo : p.cargo)}</span>
+      <p>${esc(pg.idioma === 'en' ? p.bio_en || '' : p.bio || '')}</p></div>`;
+  }).join('') + '</div>';
+}
+async function carregarEquipe() {
+  const pedido = pgPedido;
+  try {
+    const r = await fetch(`${API}/api/paginas/sobre`, { cache: 'no-store' });
+    const d = r.ok ? await r.json() : {};
+    if (pedido !== pgPedido) return;
+    pg.equipe = d.equipe_do_universo ? d.equipe || [] : [];
+  } catch {
+    if (pedido !== pgPedido) return;
+    pg.equipe = null;
+  }
+  const el = $('#ppEquipe');
+  if (el) el.innerHTML = equipeHtml();
+}
+function linhasAnoDesc(lista) {
+  const itens = pg.d[lista] || [];
+  const cols = 'grid-template-columns:64px minmax(0,1.6fr) minmax(0,1fr) 26px';
+  if (!itens.length) return `<div class="pp-vazio">Nenhum item ainda. Sem itens, a seção não aparece no site.</div>`;
+  return `<div class="pp-rg" style="${cols}"><span>Ano</span><span>${rotEn('Descrição', true)}</span><span>Link (opcional)</span><span></span></div>`
+    + itens.map((_, i) => `<div class="pp-ln" style="${cols}">${pIn(`${lista}.${i}.ano`, { rot: 'Ano', attrs: ' inputmode="numeric" maxlength="4"' })}${pIn(`${lista}.${i}.descricao`, { tr: true, rot: 'Descrição' })}${pIn(`${lista}.${i}.link`, { ph: 'https://…', tipo: 'url', rot: 'Link', attrs: ' spellcheck="false"' })}${pMenu(lista, i, itens.length)}</div>`).join('');
+}
 function formSobre() {
-  const anoDesc = (c) => `<div class="ano-desc">${fLinha(c + '.ano', 'Ano')}${fLinha(c + '.descricao', 'Descrição', { tr: true })}</div>`;
-  return `
-  <section class="bloco-ed">
-    ${fTitulo('sobre', 'Sobre')}
-    ${fImagem('foto', 'Foto do estúdio')}
-    ${fArea('descricao', 'Texto de apresentação', { linhas: 14, dica: 'Uma linha em branco separa os parágrafos.', tr: true })}
-  </section>
-  <section class="bloco-ed">
-    ${fTitulo('equipe', 'Equipe')}
-    <p class="nota-ed">A equipe (fotos, cargos e apresentações, em português e inglês) é editada no Universo:
-      <a href="https://universo.odisse.com.br/#/equipe" target="_blank" rel="noopener">universo.odisse.com.br → Equipe</a>.
-      Aparece aqui quem estiver marcado “aparece no site”. A lista antiga deste painel fica guardada só de reserva.</p>
-  </section>
-  <section class="bloco-ed">
-    ${fTitulo('nucleos', 'Núcleos')}
-    ${fLista('nucleos', 'Núcleo', (c) => `
-      ${fLinha(c + '.nome', 'Nome', { tr: true })}
-      <div class="duas">${fLinha(c + '.link_texto', 'Texto do link', { ph: 'Visite nossa loja', tr: true })}${fLinha(c + '.link_url', 'Endereço do link', { ph: 'https://…' })}</div>
-      ${fArea(c + '.descricao', 'Descrição', { linhas: 3, tr: true })}`, { nome: (it) => it.nome })}
-  </section>
-  <section class="bloco-ed">
-    ${fTitulo('premiacoes', 'Premiações')}
-    ${fLista('premiacoes', 'Prêmio', anoDesc, { compacta: true, nome: (it) => [it.ano, it.descricao].filter(Boolean).join(' — ') })}
-  </section>
-  <section class="bloco-ed">
-    ${fTitulo('publicacoes', 'Publicações')}
-    <p class="nota-ed">Sem nenhum item, a seção não aparece no site.</p>
-    ${fLista('publicacoes', 'Publicação', anoDesc, { compacta: true, nome: (it) => [it.ano, it.descricao].filter(Boolean).join(' — ') })}
-  </section>
-  <section class="bloco-ed"><h2>Notícias</h2>
-    <p class="nota-ed">As notícias do fim da página (do estúdio, links de outros sites e textos da Elaia) ficam na aba <a href="#/noticias">Notícias</a>.</p>
-  </section>`;
+  const n = (k) => (pg.d[k] || []).length;
+  const nucleos = pg.d.nucleos || [];
+  const colsN = 'grid-template-columns:150px minmax(0,1fr) 200px 26px';
+  return [
+    pSec('titulo', pCab('Título da página'), `<div class="pp-ln" style="grid-template-columns:minmax(0,360px)">${pIn('titulos.sobre', { tr: true, padrao: 'Sobre', forte: true, rot: 'Título da página no site' })}</div>`),
+    pSec('apresentacao', pCab('Apresentação'), `<div class="pp-foto-txt">${fotoCelula('foto', 'Foto')}
+      <label><span class="pp-rot">${rotEn('Texto', true)}</span>${pArea('descricao', { tr: true, longo: true, linhas: 12, rot: 'Texto de apresentação' })}</label></div>`),
+    pSec('equipe', pCab(pTitulo('titulos.equipe', 'Equipe')),
+      `<div class="pp-ln pp-eq-topo" style="grid-template-columns:minmax(0,1fr) auto"><span class="pp-rot">Vem do Universo: aparece quem está marcado “aparece no site”. Só leitura aqui.</span>
+       <a class="pp-ac" href="https://universo.odisse.com.br/#/equipe" target="_blank" rel="noopener">Editar no Universo ↗</a></div><div id="ppEquipe">${equipeHtml()}</div>`),
+    pSec('nucleos', pCab(`${pTitulo('titulos.nucleos', 'Núcleos')}<small>${n('nucleos')}</small>`, pAdd('nucleos', 'Núcleo')),
+      nucleos.length ? `<div class="pp-rg" style="${colsN}"><span>${rotEn('Nome', true)}</span><span>${rotEn('Descrição', true)}</span><span>Link (texto e endereço)</span><span></span></div>`
+        + nucleos.map((_, i) => `<div class="pp-ln topo" style="${colsN}">${pIn(`nucleos.${i}.nome`, { tr: true, forte: true, rot: 'Nome' })}${pArea(`nucleos.${i}.descricao`, { tr: true, linhas: 2, rot: 'Descrição' })}
+          <div style="display:flex;flex-direction:column;gap:6px;min-width:0">${pIn(`nucleos.${i}.link_texto`, { tr: true, ph: 'Texto do link', rot: 'Texto do link' })}${pIn(`nucleos.${i}.link_url`, { ph: 'https://…', rot: 'Endereço do link', attrs: ' spellcheck="false"' })}</div>${pMenu('nucleos', i, nucleos.length)}</div>`).join('')
+        : '<div class="pp-vazio">Nenhum núcleo ainda.</div>'),
+    pSec('premiacoes', pCab(`${pTitulo('titulos.premiacoes', 'Premiações')}<small>${n('premiacoes')}</small>`, pAdd('premiacoes', 'Prêmio')), linhasAnoDesc('premiacoes')),
+    pSec('publicacoes', pCab(`${pTitulo('titulos.publicacoes', 'Publicações')}<small>${n('publicacoes')}</small>`, pAdd('publicacoes', 'Publicação')), linhasAnoDesc('publicacoes')),
+  ].join('');
 }
 
+// ---- Privacidade
 function formPrivacidade() {
-  return `
-  <section class="bloco-ed"><h2>Aviso de cookies</h2>
-    <p class="nota-ed">A caixa que aparece no canto da tela na primeira visita, com os botões <b>Aceitar</b> e <b>Recusar</b>.
-    O Google Analytics e o Google Ads só são carregados depois de "Aceitar". O link para a política entra sozinho no fim do texto.</p>
-    ${fArea('aviso', 'Texto do aviso', { linhas: 3, tr: true })}
-    ${fConta('aviso', 200, { tr: true })}
-  </section>
-  <section class="bloco-ed"><h2>Política de privacidade</h2>
-    <p class="nota-ed">Página odisse.com.br/privacidade/ (em inglês, /en/privacy/). Fica fora do menu do topo: o link está no rodapé
-    e no aviso de cookies. No fim da página entra sozinho o botão para a pessoa rever a escolha sobre cookies, e no topo a data
-    da última alteração.</p>
-    ${fLinha('titulo', 'Título', { tr: true })}
-    ${fArea('texto', 'Texto', { linhas: 24, tr: true, dica: 'Linha em branco separa parágrafos. Um parágrafo começado por <b>## </b> vira subtítulo; linhas começadas por <b>- </b> viram lista; [texto](https://…) vira link; **texto** vira negrito.' })}
-  </section>`;
+  return [
+    pSec('aviso', pCab('Aviso de cookies'), `<div class="pp-cl"><label><span>${rotEn('Texto do aviso', true)}</span>${pArea('aviso', { tr: true, linhas: 3 })}${fConta('aviso', 200, { tr: true })}</label></div>`,
+      'A caixa da primeira visita, com Aceitar e Recusar. Google Analytics e Ads só carregam depois de “Aceitar”; o link para a política entra sozinho.'),
+    pSec('politica', pCab('Política de privacidade'), `<div class="pp-cl"><label><span>${rotEn('Título', true)}</span>${pIn('titulo', { tr: true, forte: true })}</label></div>
+      <div class="pp-cl"><label><span>${rotEn('Texto', true)}</span>${pArea('texto', { tr: true, longo: true, linhas: 20 })}</label></div>`,
+      'Parágrafo começado por ## vira subtítulo; linhas começadas por - viram lista. Fica fora do menu: o link está no rodapé e no aviso de cookies.'),
+  ].join('');
 }
 
 // ---- Contato: seções com tipo; o painel guarda campos separados e o site monta o texto corrido
-// (assets/js/paginas.js → contato). O título de cada seção é editado no próprio cabeçalho do cartão.
 const TIPOS_CONTATO = { contato: 'Contato', endereco: 'Endereço', links: 'Links', texto: 'Texto' };
+const DESC_TIPO = { contato: 'e-mail, telefone e WhatsApp', endereco: 'endereço', links: 'links', texto: 'texto' };
 // converte seções antigas (só título e texto) em campos separados, quando o texto tem esse formato
 function separarContato(d) {
   let mudou = false;
@@ -2357,101 +2441,311 @@ function separarContato(d) {
   });
   return mudou;
 }
-function corpoSecaoContato(c, it) {
-  if (it.tipo === 'contato') {
-    return `<div class="duas">${fLinha(c + '.email', 'E-mail', { ph: 'contato@odisse.com.br' })}${fLinha(c + '.telefone', 'Telefone', { ph: '+55 83 …' })}</div>
-      ${fLinha(c + '.whatsapp', 'WhatsApp (número)', { ph: '+55 83 9…', dica: 'Vira a frase “Fale com a gente também pelo WhatsApp.” com o link. Também é o número do botão de WhatsApp da Home.' })}`;
-  }
-  if (it.tipo === 'endereco') {
-    return `${fLinha(c + '.logradouro', 'Rua, número e complemento', { ph: 'Rua Bananeiras, nº 361 – Sala 107' })}
-      <div class="duas">${fLinha(c + '.caixa_postal', 'Caixa postal', { ph: '393' })}${fLinha(c + '.cep', 'CEP', { ph: '58.038-170' })}</div>
-      <div class="tres">${fLinha(c + '.bairro', 'Bairro')}${fLinha(c + '.cidade', 'Cidade')}${fLinha(c + '.uf', 'Estado (sigla)', { ph: 'PB' })}</div>`;
-  }
-  if (it.tipo === 'links') {
-    return fLista(c + '.itens', 'Link', (ci) => `<div class="duas">${fLinha(ci + '.nome', 'Nome', { ph: 'Instagram' })}${fLinha(ci + '.url', 'Endereço', { ph: 'https://…' })}</div>`,
-      { compacta: true, nome: (x) => x.nome, add: 'Link' });
-  }
-  return fArea(c + '.texto', 'Texto', { linhas: 5, tr: true, dica: '[texto](https://…) vira link; **texto** vira negrito; linha em branco separa parágrafos.' });
+const UFS = 'AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split(' ');
+// "Rua Bananeiras, nº 361 – Sala 107" → rua, número e complemento (endereços salvos antes dos campos separados)
+function separarLogradouro(s) {
+  if (s.rua !== undefined || !s.logradouro) return;
+  const m = String(s.logradouro).match(/^(.*?),\s*(?:n[º°o.]*\s*)?(\d+[\w/-]*)\s*(?:[,–-]\s*(.*))?$/i);
+  if (m) Object.assign(s, { rua: m[1].trim(), numero: m[2], complemento: (m[3] || '').trim() });
+  else Object.assign(s, { rua: s.logradouro, numero: '', complemento: '' });
 }
+// o site usa o logradouro pronto: "Rua Bananeiras, 361, Sala 107"
+const montarLogradouro = (s) => [[s.rua, s.numero].filter((x) => String(x || '').trim()).join(', '), s.complemento].filter((x) => String(x || '').trim()).join(', ');
+const enderecoNoSite = (s) => [montarLogradouro(s), [s.bairro, [s.cidade, s.uf].filter(Boolean).join(' – ')].filter(Boolean).join(', '),
+  s.cep ? `CEP ${s.cep}` : '', s.caixa_postal ? `Caixa postal ${s.caixa_postal}` : ''].filter(Boolean).join(' · ');
+
+// redes: escolhe a rede e digita só o usuário; o endereço se monta sozinho
+const REDES = {
+  instagram: ['Instagram', 'instagram.com', (u) => `https://www.instagram.com/${u}/`],
+  tiktok: ['TikTok', 'tiktok.com', (u) => `https://www.tiktok.com/@${u}`],
+  youtube: ['YouTube', 'youtube.com', (u) => `https://www.youtube.com/@${u}`],
+  linkedin: ['LinkedIn', 'linkedin.com', (u) => `https://www.linkedin.com/company/${u}`],
+  pinterest: ['Pinterest', 'pinterest.com', (u) => `https://www.pinterest.com/${u}/`],
+  behance: ['Behance', 'behance.net', (u) => `https://www.behance.net/${u}`],
+  facebook: ['Facebook', 'facebook.com', (u) => `https://www.facebook.com/${u}`],
+  threads: ['Threads', 'threads.net', (u) => `https://www.threads.net/@${u}`],
+  vimeo: ['Vimeo', 'vimeo.com', (u) => `https://vimeo.com/${u}`],
+  x: ['X', 'x.com', (u) => `https://x.com/${u}`],
+  outro: ['Outro site', '', null],
+};
+function lerRede(url) {
+  try {
+    const u = new URL(url);
+    const host = u.hostname.replace(/^(www|m)\./, '').replace(/^twitter\.com$/, 'x.com');
+    const rede = Object.keys(REDES).find((k) => REDES[k][1] && host === REDES[k][1]);
+    if (!rede) return { rede: 'outro', usuario: '' };
+    const partes = u.pathname.split('/').filter(Boolean);
+    const usuario = (rede === 'linkedin' ? partes[1] : partes[0] || '').replace(/^@/, '');
+    return { rede, usuario };
+  } catch { return null; }
+}
+const redeDe = (it) => it.rede || (it.url ? lerRede(it.url)?.rede : null) || (it.url ? 'outro' : 'instagram');
+const usuarioDe = (it) => (it.url ? lerRede(it.url)?.usuario || '' : '');
+const urlCurta = (u) => String(u || '').replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
+
+function linhaRede(i, j, it) {
+  const c = `secoes.${i}.itens.${j}`;
+  const rede = redeDe(it);
+  const sel = `<select class="pp-in" data-rede="${i}.${j}" aria-label="Rede">${Object.entries(REDES).map(([k, [rot]]) => `<option value="${k}"${k === rede ? ' selected' : ''}>${rot}</option>`).join('')}</select>`;
+  const meio = rede === 'outro'
+    ? `${pIn(c + '.nome', { tr: true, ph: 'Nome (ex.: Odisse Objetos)', rot: 'Nome' })}${pIn(c + '.url', { tipo: 'url', ph: 'https://…', rot: 'Endereço', attrs: ' spellcheck="false"' })}`
+    : `<label class="pp-at"><b aria-hidden="true">@</b><input data-usuario="${i}.${j}" value="${esc(usuarioDe(it))}" aria-label="Usuário no ${REDES[rede][0]}" spellcheck="false" autocapitalize="off" placeholder="usuario"></label>
+       <a class="pp-ur" data-ur="${i}.${j}" href="${esc(it.url || '#')}" target="_blank" rel="noopener">${esc(urlCurta(it.url) || '—')}</a>`;
+  return `<div class="pp-ln" style="grid-template-columns:150px minmax(0,1fr) minmax(0,1fr) 26px">${sel}${meio}
+    <button type="button" class="pp-ic" data-acao="item-apagar" data-lista="secoes.${i}.itens" data-i="${j}" aria-label="Tirar link">×</button></div>`;
+}
+function corpoSecao(s, i) {
+  const c = `secoes.${i}`;
+  const tipo = s.tipo || 'texto';
+  if (tipo === 'contato') {
+    return `<div class="pp-cl" style="grid-template-columns:repeat(3,minmax(0,1fr))">${pCampo('E-mail', pIn(c + '.email', { tipo: 'email', ph: 'contato@odisse.com.br', attrs: ' data-norm="email" spellcheck="false" autocomplete="email"' }))}${pCampo('Telefone', pIn(c + '.telefone', { tipo: 'tel', ph: '+55 (83) 00000-0000', attrs: ' data-norm="tel" inputmode="tel"' }))}${pCampo('WhatsApp', pIn(c + '.whatsapp', { tipo: 'tel', ph: '+55 (83) 00000-0000', attrs: ' data-norm="tel" inputmode="tel"' }))}</div>`;
+  }
+  if (tipo === 'endereco') {
+    separarLogradouro(s);
+    const uf = `<select class="pp-in" data-cam="${c}.uf" aria-label="UF"><option value=""></option>${UFS.map((u) => `<option${u === s.uf ? ' selected' : ''}>${u}</option>`).join('')}</select>`;
+    return `<div class="pp-ge">${pCampo('CEP', pIn(c + '.cep', { ph: '00000-000', attrs: ` data-cep="${i}" inputmode="numeric" autocomplete="postal-code"` }))}${pCampo('Rua', pIn(c + '.rua', { attrs: ' autocomplete="address-line1"' }))}${pCampo('Número', pIn(c + '.numero', { attrs: ' inputmode="numeric"' }), 's2 fd')}
+      ${pCampo('Complemento', pIn(c + '.complemento', { ph: 'Sala, andar…' }), 's2')}${pCampo('Bairro', pIn(c + '.bairro'), 's2 fd')}
+      ${pCampo('UF', uf)}${pCampo('Cidade', pIn(c + '.cidade'))}${pCampo('Caixa postal', pIn(c + '.caixa_postal', { attrs: ' inputmode="numeric"' }), 's2 fd')}
+      <div class="pp-pv"><b>No site</b><span data-pv="${i}">${esc(enderecoNoSite(s)) || '—'}</span></div></div>`;
+  }
+  if (tipo === 'links') {
+    const itens = s.itens || [];
+    return `<div class="pp-rg" style="grid-template-columns:150px minmax(0,1fr) minmax(0,1fr) 26px"><span>Rede</span><span>Usuário</span><span>Link no site</span><span></span></div>`
+      + (itens.length ? itens.map((it, j) => linhaRede(i, j, it)).join('') : '<div class="pp-vazio">Nenhum link ainda.</div>');
+  }
+  return `<div class="pp-barra" role="toolbar" aria-label="Formatação"><button type="button" data-acao="fmt" data-fmt="b" title="Negrito" style="font-weight:700">B</button><button type="button" data-acao="fmt" data-fmt="link">Link</button><button type="button" data-acao="fmt" data-fmt="email">E-mail</button></div>${pArea(c + '.texto', { tr: true, texto: true, linhas: 4, rot: 'Texto' })}`;
+}
+const NOTA_TIPO = {
+  contato: 'Ao sair do campo, o e-mail vai para minúsculas e os telefones para +55 (DDD) 00000-0000.',
+  endereco: 'Digite o CEP: rua, bairro, cidade e UF se preenchem sozinhos. No site, o endereço sai sempre no mesmo formato.',
+  links: 'Escolha a rede e digite só o usuário: o link se monta sozinho. Se colar o link inteiro, fica só o @. Para outro site, escolha “Outro site”.',
+};
 function formContato() {
-  return `
-  <section class="bloco-ed"><h2>Seções</h2>
-    <p class="nota-ed">Na ordem em que aparecem no site; a primeira abre a página. O nome de cada cartão é o título da seção
-    no site — clique nele para editar. Os campos viram o mesmo texto corrido da página.</p>
-    ${fLista('secoes', 'Seção', corpoSecaoContato, { titulo: true, semAdd: true, tipo: (it) => TIPOS_CONTATO[it.tipo || 'texto'] })}
-    <div class="add-tipos"><span>Nova seção:</span>${Object.entries(TIPOS_CONTATO).map(([k, rot]) =>
-      `<button class="bt" data-acao="secao-nova" data-tipo="${k}">+ ${rot}</button>`).join('')}</div>
-  </section>`;
+  const secoes = pg.d.secoes || [];
+  if (!secoes.length) return '<div class="pp-bj"><div class="pp-ct"><div class="pp-vazio">Nenhuma seção ainda. Use “Nova seção” ao lado.</div></div></div>';
+  return secoes.map((s, i) => {
+    const tipo = s.tipo || 'texto';
+    const lado = (tipo === 'links' ? `<button type="button" class="pp-ac" data-acao="link-novo" data-i="${i}">+ Link</button>` : '') + pMenu('secoes', i, secoes.length);
+    return pSec(`s${i}`, pCab(`${pTitulo(`secoes.${i}.titulo`, TIPOS_CONTATO[tipo])}<small>${DESC_TIPO[tipo]}</small>`, lado), corpoSecao(s, i), NOTA_TIPO[tipo] || '');
+  }).join('');
 }
 
-// ---- Notícias: do estúdio (texto no próprio site), links de outros sites e textos da Elaia (RSS)
+// ---- Notícias: do estúdio e links (fechadas numa linha; abrem para editar) e feeds RSS
+const FEED_PADRAO = 'https://odisse.substack.com/feed';
+function prepararFeeds(d) {
+  if (Array.isArray(d.feeds)) return;
+  d.feeds = [{ nome: 'Elaia', url: (d.rss || '').trim() || FEED_PADRAO, mostrar: d.mostrar_rss !== false }];
+}
+const dataBR = (iso) => (iso ? new Date(iso + 'T12:00:00').toLocaleDateString('pt-BR') : '—');
+const COLS_NT = 'grid-template-columns:56px 86px minmax(0,1fr) 150px 16px';
 function itemNoticia(it, i) {
   const c = `itens.${i}`;
   const link = it.tipo === 'link';
-  const img = link && it.imagem_url ? `<div class="img-previa link-img"><img src="${esc(it.imagem_url)}" alt="" referrerpolicy="no-referrer"></div>` : '';
-  // fechada numa linha; abre ao clicar (a nova, ainda sem título, já abre)
   const chave = it.id || `i${i}`;
   const aberta = pg.abertas.has(chave) || !(it.titulo || '').trim();
-  return `<div class="item-ed noticia-ed${it.oculta ? ' oculta' : ''}${aberta ? '' : ' fechada'}">
-    <div class="item-cab"><button type="button" class="item-abrir" data-acao="noticia-abrir" data-id="${esc(chave)}" aria-expanded="${aberta}">
-      <span class="chip-tipo${link ? ' link' : ''}">${link ? 'Link' : 'Estúdio'}</span>
-      <b>${esc([it.data ? new Date(it.data + 'T12:00:00').toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' }) : '', it.titulo || 'Sem título'].filter(Boolean).join(' — '))}</b>
-      ${it.fonte ? `<span class="item-fonte">${esc(it.fonte)}</span>` : ''}${it.oculta ? '<span class="item-fonte">oculta</span>' : ''}</button>
-      <button class="bt ico perigo" data-acao="item-apagar" data-lista="itens" data-i="${i}" title="Excluir">✕</button>
-    </div>
-    <div class="item-corpo">
-      ${link ? `<div class="link-linha">${fLinha(c + '.url', 'Endereço da matéria', { ph: 'https://…' })}<button class="bt" data-acao="link-ler" data-i="${i}">Buscar dados do link</button></div>` : ''}
-      <div class="duas">${fLinha(c + '.data', 'Data', { tipo: 'date' })}${link ? fLinha(c + '.fonte', 'Veículo ou site', { ph: 'ArchDaily, revista, jornal…' }) : '<span></span>'}</div>
-      ${fLinha(c + '.titulo', 'Título', { tr: true })}
-      ${fArea(c + '.texto', link ? 'Resumo' : 'Texto', { linhas: link ? 3 : 7, tr: true, dica: link ? 'Aparece abaixo do título; o título leva à matéria.' : 'Textos longos aparecem com “Ler mais”.' })}
-      ${link ? `<div class="link-img-linha">${img}${fLinha(c + '.imagem_url', 'Imagem (endereço, opcional)', { ph: 'https://…' })}</div>` : fImagem(c + '.imagem', 'Imagem (opcional)')}
-      ${fCheck(c + '.oculta', 'Esconder do site')}
-    </div></div>`;
+  const v = it.imagem || {};
+  const src = v._preview || (v.ref ? imgUrl(v.ref) : '') || it.imagem_url || '';
+  return `<details class="pp-nt${it.oculta ? ' oculta' : ''}" data-chave="${esc(chave)}"${aberta ? ' open' : ''}>
+    <summary class="pp-ln" style="${COLS_NT}"><span class="pp-chip${link ? ' link' : ''}">${link ? 'Link' : 'Estúdio'}</span><span class="pp-dt">${dataBR(it.data)}</span>
+      <b>${esc(it.titulo || 'Sem título')}</b><span class="pp-dt">${esc(it.oculta ? 'escondida' : it.fonte || '')}</span><span class="pp-chev" aria-hidden="true">›</span></summary>
+    <div class="pp-ed-nt">
+      <div class="pp-cl"><label><span>${rotEn('Título', true)}</span>${pIn(c + '.titulo', { tr: true, forte: true })}</label></div>
+      <div class="pp-cl" style="grid-template-columns:170px minmax(0,1fr)"><label><span>Data</span>${pIn(c + '.data', { tipo: 'date' })}</label><label><span>Veículo ou site</span>${pIn(c + '.fonte', { ph: link ? 'ArchDaily, revista, jornal…' : 'Odisse' })}</label></div>
+      <div class="pp-cl"><label><span>${rotEn(link ? 'Resumo' : 'Texto', true)}</span>${pArea(c + '.texto', { tr: true, linhas: link ? 3 : 6 })}</label></div>
+      <div class="pp-cl" style="grid-template-columns:180px minmax(0,1fr)"><div><div class="pp-img-link">${src ? `<img src="${esc(src)}" alt="" referrerpolicy="no-referrer">` : 'Sem imagem'}</div></div>
+        <div style="justify-content:center"><span class="pp-rot">${v.ref || v._preview ? 'Imagem enviada.' : it.imagem_url ? 'Imagem: veio da matéria.' : 'Imagem opcional.'}</span><button type="button" class="pp-ac" data-acao="img" data-cam="${c}.imagem" style="align-self:flex-start">${src ? 'Trocar imagem' : 'Escolher imagem'}</button></div></div>
+      <div class="pp-cl" style="grid-template-columns:minmax(0,1fr) auto"><label><span>Link da matéria (opcional) — preenche título, resumo, data e imagem</span>${pIn(c + '.url', { tipo: 'url', ph: 'https://…', attrs: ' spellcheck="false"' })}</label>
+        <div style="justify-content:flex-end"><button type="button" class="pp-ac" data-acao="link-ler" data-i="${i}" style="height:32px">Buscar dados do link</button></div></div>
+      <div class="pp-rodape"><span><button type="button" class="pp-lk suave" data-acao="noticia-ocultar" data-i="${i}">${it.oculta ? 'Mostrar no site' : 'Esconder do site'}</button>
+        <button type="button" class="pp-lk perigo" data-acao="item-apagar" data-lista="itens" data-i="${i}">Excluir</button></span>
+        <span><button type="button" class="bt-forte" data-acao="salvar">Salvar</button></span></div>
+    </div></details>`;
+}
+function rssHtml() {
+  if (!pg.rss) return '<div class="pp-vazio">Lendo os feeds…</div>';
+  const erros = pg.rss.erros?.length ? `<div class="pp-vazio">Não consegui ler: ${esc(pg.rss.erros.join('; '))}</div>` : '';
+  if (!pg.rss.itens.length) return erros || '<div class="pp-vazio">Nenhum texto encontrado nos feeds.</div>';
+  const ocultos = new Set(pg.d.rss_ocultos || []);
+  const cols = 'grid-template-columns:86px minmax(0,1fr) 130px 40px';
+  return `<div class="pp-rg" style="${cols}"><span>Data</span><span>Título</span><span>Feed</span><span style="justify-self:end">Site</span></div>`
+    + pg.rss.itens.map((x) => `<div class="pp-ln${ocultos.has(x.url) ? ' oculto' : ''}" style="${cols}"><span class="pp-dt">${dataBR(x.data)}</span>
+      <b><a href="${esc(x.url)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none">${esc(x.titulo)}</a></b><span class="pp-dt">${esc(x.feed)}</span>
+      <input type="checkbox" class="pp-sw" data-acao="rss-alternar" data-url="${esc(x.url)}" aria-label="Mostrar no site"${ocultos.has(x.url) ? '' : ' checked'}></div>`).join('') + erros;
 }
 function formNoticias() {
+  prepararFeeds(pg.d);
   const itens = pg.d.itens || [];
-  return `
-  <section class="bloco-ed"><h2>Do estúdio e links <span class="conta-h">${itens.length}</span></h2>
-    <p class="nota-ed">As 5 mais recentes aparecem no fim do Sobre (as anteriores, de 5 em 5), junto com os textos da Elaia, pela data.</p>
-    <div class="nova-noticia">
-      <button class="bt-forte" data-acao="noticia-nova" data-tipo="propria">+ Notícia do estúdio</button>
-      <button class="bt" data-acao="noticia-nova" data-tipo="link">+ Link de outro site</button>
-    </div>
-    ${itens.length ? `<div class="lista-ed">${itens.map(itemNoticia).join('')}</div>` : ''}
-  </section>
-  <section class="bloco-ed"><h2>Textos da Elaia (Substack)</h2>
-    ${fCheck('mostrar_rss', 'Mostrar os textos publicados na Elaia')}
-    ${fLinha('rss', 'Endereço do feed (RSS)', { ph: 'https://odisse.substack.com/feed', dica: 'O site lê o feed sozinho, a cada hora: um texto novo na Elaia entra nas notícias sem precisar fazer nada.' })}
-    <div id="rssLista">${desenharRss()}</div>
-  </section>`;
-}
-function desenharRss() {
-  if (pg.nome !== 'noticias') return '';
-  if (!pg.rss) return '<p class="nota-ed">Lendo os textos da Elaia…</p>';
-  if (pg.rss.erro) return `<p class="nota-ed">Não consegui ler o feed agora (${esc(pg.rss.erro)}).</p>`;
-  if (!pg.rss.itens.length) return '<p class="nota-ed">Nenhum texto encontrado neste endereço.</p>';
-  const ocultos = new Set(pg.d.rss_ocultos || []);
-  return `<p class="nota-ed">${pg.rss.itens.length} textos no feed. Desligue os que não devem aparecer no site.</p><div class="rss-lista">` +
-    pg.rss.itens.map((x) => `<label class="rss-item${ocultos.has(x.url) ? ' oculto' : ''}">
-      <span class="chave"><input type="checkbox" data-acao="rss-alternar" data-url="${esc(x.url)}"${ocultos.has(x.url) ? '' : ' checked'}></span>
-      ${x.imagem_url ? `<img src="${esc(x.imagem_url)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<i></i>'}
-      <span><b>${esc(x.titulo)}</b><small>${x.data ? new Date(x.data + 'T12:00:00').toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' }) : ''}</small></span>
-      <a href="${esc(x.url)}" target="_blank" rel="noopener" title="Abrir na Elaia">↗</a></label>`).join('') + '</div>';
+  const feeds = pg.d.feeds;
+  const colsF = 'grid-template-columns:140px minmax(0,1fr) 130px 26px';
+  return pSec('publicadas', pCab(`Publicadas: do estúdio e links <small>${itens.length}</small>`, '<button type="button" class="pp-ac forte" data-acao="noticia-nova">+ Nova notícia</button>'),
+      itens.length ? `<div class="pp-rg" style="${COLS_NT}"><span>Tipo</span><span>Data</span><span>Título</span><span>Veículo</span><span></span></div>` + itens.map(itemNoticia).join('')
+        : '<div class="pp-vazio">Nenhuma ainda. Os textos dos feeds entram sozinhos, abaixo.</div>',
+      'No fim do Sobre aparecem as 5 mais recentes (as anteriores, de 5 em 5), junto com os textos dos feeds, pela data.')
+    + pSec('feeds', pCab(`Feeds (RSS) <small>${feeds.length}</small>`, '<span>os textos entram sozinhos, a cada hora</span><button type="button" class="pp-ac forte" data-acao="feed-novo">+ Feed</button>'),
+      `<div class="pp-rg" style="${colsF}"><span>Nome</span><span>Endereço do feed</span><span></span><span></span></div>`
+      + feeds.map((f, i) => `<div class="pp-ln" style="${colsF}">${pIn(`feeds.${i}.nome`, { ph: 'Elaia', rot: 'Nome do feed' })}${pIn(`feeds.${i}.url`, { tipo: 'url', ph: 'https://…/feed', rot: 'Endereço do feed', attrs: ' spellcheck="false"' })}
+        <label class="pp-check"><input type="checkbox" data-cam="feeds.${i}.mostrar"${f.mostrar !== false ? ' checked' : ''}> Mostrar no site</label>${pMenu('feeds', i, feeds.length)}</div>`).join('')
+      + `<div class="pp-gr">Textos recebidos</div><div id="rssLista">${rssHtml()}</div>`);
 }
 async function carregarRss() {
-  const nome = pg.nome;
+  const pedido = pgPedido;
   pg.rss = null;
   const el = $('#rssLista');
-  if (el) el.innerHTML = desenharRss();
-  try {
-    const r = await nuvem.rss((pg.d.rss || '').trim() || undefined);
-    if (pg.nome === nome) pg.rss = r;
-  } catch (err) {
-    if (pg.nome === nome) pg.rss = { erro: err.message, itens: [] };
-  }
+  if (el) el.innerHTML = rssHtml();
+  const feeds = (pg.d?.feeds || []).filter((f) => /^https:\/\//i.test((f.url || '').trim()));
+  const res = await Promise.allSettled(feeds.map((f) => nuvem.rss(f.url.trim())));
+  if (pedido !== pgPedido || pg.nome !== 'noticias') return;
+  const itens = [];
+  const erros = [];
+  res.forEach((r, i) => {
+    const nome = feeds[i].nome || urlCurta(feeds[i].url);
+    if (r.status === 'fulfilled') (r.value.itens || []).forEach((x) => itens.push({ ...x, feed: nome }));
+    else erros.push(`${nome} (${r.reason?.message || 'erro'})`);
+  });
+  pg.rss = { itens: itens.sort((a, b) => String(b.data || '').localeCompare(String(a.data || ''))), erros };
   const el2 = $('#rssLista');
-  if (el2 && pg.nome === nome) el2.innerHTML = desenharRss();
+  if (el2) el2.innerHTML = rssHtml();
 }
+
+// ---- menu ⋯ (subir, descer, excluir)
+function fecharMenu() { $('.pp-menu')?.remove(); }
+function abrirMenu(bt) {
+  fecharMenu();
+  const { lista, i, n } = bt.dataset;
+  const k = +i, total = +n;
+  const m = document.createElement('div');
+  m.className = 'pp-menu';
+  m.setAttribute('role', 'menu');
+  m.innerHTML = `<button type="button" role="menuitem" data-m="item-subir"${k === 0 ? ' disabled' : ''}>Subir</button>
+    <button type="button" role="menuitem" data-m="item-descer"${k >= total - 1 ? ' disabled' : ''}>Descer</button>
+    <button type="button" role="menuitem" class="perigo" data-m="item-apagar">Excluir</button>`;
+  document.body.appendChild(m);
+  const r = bt.getBoundingClientRect();
+  m.style.top = `${Math.min(r.bottom + 4, innerHeight - m.offsetHeight - 8)}px`;
+  m.style.left = `${Math.max(8, r.right - m.offsetWidth)}px`;
+  m.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-m]');
+    if (!b || b.disabled) return;
+    fecharMenu();
+    acaoItem(b.dataset.m, lista, k);
+  });
+  m.querySelector('button:not(:disabled)')?.focus();
+}
+document.addEventListener('mousedown', (e) => { if (!e.target.closest('.pp-menu, [data-acao="menu"]')) fecharMenu(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') fecharMenu(); });
+// rolar com a roda ou o dedo fecha o menu (a rolagem automática do navegador, não)
+$('#paginaEd').addEventListener('wheel', fecharMenu, { passive: true });
+$('#paginaEd').addEventListener('touchmove', fecharMenu, { passive: true });
+
+// subir, descer, excluir e acrescentar itens de uma lista da página
+function acaoItem(acao, cam, i) {
+  const lista = pegarCaminho(pg.d, cam) || [];
+  if (acao === 'item-novo') { lista.push(NOVOS[cam.split('.').pop()]()); porCaminho(pg.d, cam, lista); }
+  else if (acao === 'item-subir' && i > 0) [lista[i - 1], lista[i]] = [lista[i], lista[i - 1]];
+  else if (acao === 'item-descer' && i < lista.length - 1) [lista[i + 1], lista[i]] = [lista[i], lista[i + 1]];
+  else if (acao === 'item-apagar') {
+    const it = lista[i];
+    const nome = it?.nome || it?.titulo || it?.descricao || it?.url || '';
+    if (!confirm(`Excluir ${nome ? `“${nome}”` : 'este item'}?`)) return;
+    lista.splice(i, 1);
+  } else return;
+  desenharPagina();
+  pagMudou();
+  if (acao === 'item-novo') {
+    const linhas = $$(`#pagForm [data-lista="${cam}"][data-acao="menu"]`);
+    linhas.at(-1)?.closest('.pp-ln')?.querySelector('input, textarea')?.focus();
+  }
+}
+
+// barra de formatação: negrito, link e e-mail em volta do que está selecionado
+function formatar(bt) {
+  const t = bt.closest('.pp-ct')?.querySelector('textarea');
+  if (!t) return;
+  const ini = t.selectionStart, fim = t.selectionEnd;
+  const sel = t.value.slice(ini, fim);
+  const f = bt.dataset.fmt;
+  const novo = f === 'b' ? `**${sel || 'texto'}**`
+    : f === 'link' ? `[${sel || 'texto'}](https://)`
+    : `[${sel || 'contato@odisse.com.br'}](mailto:${/@/.test(sel) ? sel : 'contato@odisse.com.br'})`;
+  t.focus();
+  t.setRangeText(novo, ini, fim, 'end');
+  t.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
+// telefones: +55 (DDD) 00000-0000; e-mail em minúsculas
+function normalizar(el) {
+  const v = el.value.trim();
+  if (el.dataset.norm === 'email') return v.toLowerCase();
+  let d = v.replace(/\D/g, '');
+  if (!d) return '';
+  if (d.length >= 12 && d.startsWith('55')) d = d.slice(2);
+  if (d.length === 11) return `+55 (${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
+  if (d.length === 10) return `+55 (${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
+  return v;
+}
+
+// CEP → rua, bairro, cidade e UF (ViaCEP)
+async function buscarCep(el) {
+  const i = +el.dataset.cep;
+  const s = pg.d.secoes?.[i];
+  const d = el.value.replace(/\D/g, '');
+  if (!s || d.length !== 8) return;
+  s.cep = `${d.slice(0, 5)}-${d.slice(5)}`;
+  try {
+    const r = await (await fetch(`https://viacep.com.br/ws/${d}/json/`)).json();
+    if (r.erro) { aviso('CEP não encontrado. Preencha o endereço à mão.', true); return; }
+    Object.assign(s, { rua: r.logradouro || s.rua, bairro: r.bairro || s.bairro, cidade: r.localidade || s.cidade, uf: r.uf || s.uf });
+    s.logradouro = montarLogradouro(s);
+    desenharPagina();
+    pagMudou();
+    $(`#pagForm [data-cam="secoes.${i}.numero"]`)?.focus();
+  } catch {
+    aviso('Não consegui consultar o CEP agora. Preencha o endereço à mão.', true);
+  }
+}
+
+// coluna "Nesta página": ir até a seção; no Contato, arrastar muda a ordem das seções
+$('#pagIndice').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-ir]');
+  if (!b) return;
+  $(`#pp-${b.dataset.ir}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  $$('#pagIndice .pp-ix').forEach((x) => x.classList.toggle('ativo', x === b));
+});
+let secIndice = null;
+$('#pagIndice').addEventListener('dragstart', (e) => {
+  const b = e.target.closest('[data-i][draggable]');
+  if (!b) return;
+  secIndice = +b.dataset.i;
+  b.classList.add('arrastando');
+  e.dataTransfer.effectAllowed = 'move';
+});
+$('#pagIndice').addEventListener('dragover', (e) => {
+  const b = e.target.closest('[data-i][draggable]');
+  if (secIndice === null || !b) return;
+  e.preventDefault();
+  $$('#pagIndice .pp-ix').forEach((x) => x.classList.toggle('alvo', x === b));
+});
+$('#pagIndice').addEventListener('drop', (e) => {
+  const b = e.target.closest('[data-i][draggable]');
+  if (secIndice === null || !b) return;
+  e.preventDefault();
+  const para = +b.dataset.i;
+  const de = secIndice;
+  secIndice = null;
+  if (para === de) { desenharPagina(); return; }
+  const [s] = pg.d.secoes.splice(de, 1);
+  pg.d.secoes.splice(para, 0, s);
+  desenharPagina();
+  pagMudou();
+});
+$('#pagIndice').addEventListener('dragend', () => { secIndice = null; $$('#pagIndice .pp-ix').forEach((x) => x.classList.remove('arrastando', 'alvo')); });
+
+// notícia aberta ou fechada: lembrada enquanto a página está aberta
+$('#pagForm').addEventListener('toggle', (e) => {
+  const d = e.target;
+  if (!d.classList?.contains('pp-nt')) return;
+  if (d.open) pg.abertas.add(d.dataset.chave); else pg.abertas.delete(d.dataset.chave);
+}, true);
 
 // estado das páginas estáticas (aba Busca): quando o painel pediu a última atualização ao GitHub
 async function mostrarGeracao() {
@@ -2481,12 +2775,14 @@ function ajustarArea(t) {
 function desenharPagina() {
   const rolagem = $('#paginaEd').scrollTop;
   $$('#pagIdioma button').forEach((b) => b.classList.toggle('ativo', b.dataset.idioma === pg.idioma));
+  $$('#pagAbas a').forEach((a) => a.classList.toggle('ativo', a.dataset.pag === pg.nome));
   const avisoEn = pg.idioma === 'en'
-    ? '<div class="aviso-en"><b>Versão em inglês.</b> Os campos marcados com EN recebem a tradução; o texto em cinza é o original. Campo vazio = o site mostra o português.</div>' : '';
+    ? '<div class="aviso-en"><b>Versão em inglês.</b> Os campos em azul recebem a tradução; o texto em cinza é o original. Campo vazio = o site mostra o português.</div>' : '';
   $('#pagForm').innerHTML = avisoEn + (pg.nome === 'sobre' ? formSobre() : pg.nome === 'busca' ? formBusca()
     : pg.nome === 'noticias' ? formNoticias() : pg.nome === 'privacidade' ? formPrivacidade() : formContato());
+  $('#pagIndice').innerHTML = indiceHtml();
   if (pg.nome === 'busca') mostrarGeracao();
-  $$('#pagForm textarea').forEach(ajustarArea);
+  $$('#pagForm textarea:not(.pp-in):not(.pp-texto)').forEach(ajustarArea);
   $('#paginaEd').scrollTop = rolagem;
   if (pg.nome === 'noticias' && !pg.rss) carregarRss();
 }
@@ -2498,23 +2794,67 @@ $('#pagIdioma').addEventListener('click', (e) => {
 });
 $('#pagVersoes').addEventListener('click', () => abrirVersoes('pagina', pg.nome, PAG_NOME[pg.nome]));
 $('#pagForm').addEventListener('change', (e) => {
-  // trocou o endereço do feed: lê de novo
-  if (e.target.dataset.cam === 'rss') carregarRss();
+  if (!pg.d) return;
+  // trocou o endereço de um feed: lê de novo
+  if (/^feeds\.\d+\.url$/.test(e.target.dataset.cam || '') || e.target.dataset.cam === 'rss') carregarRss();
+  if (e.target.dataset.norm) {
+    const v = normalizar(e.target);
+    if (v !== e.target.value) { e.target.value = v; porCaminho(pg.d, e.target.dataset.cam, v); pagMudou(); }
+  }
+  if (e.target.dataset.cep) buscarCep(e.target);
+  if (e.target.dataset.rede) {
+    const [i, j] = e.target.dataset.rede.split('.').map(Number);
+    const it = pg.d.secoes[i].itens[j];
+    const rede = e.target.value;
+    const u = usuarioDe(it);
+    Object.assign(it, rede === 'outro' ? { rede, nome: it.nome && !Object.values(REDES).some((r) => r[0] === it.nome) ? it.nome : '' }
+      : { rede, nome: REDES[rede][0], url: u ? REDES[rede][2](u) : '' });
+    desenharPagina();
+    pagMudou();
+    return;
+  }
   if (e.target.dataset.acao === 'rss-alternar') {
     const url = e.target.dataset.url;
     const ocultos = new Set(pg.d.rss_ocultos || []);
     if (e.target.checked) ocultos.delete(url); else ocultos.add(url);
     pg.d.rss_ocultos = [...ocultos];
-    e.target.closest('.rss-item')?.classList.toggle('oculto', !e.target.checked);
+    e.target.closest('.pp-ln')?.classList.toggle('oculto', !e.target.checked);
     pagMudou();
   }
 });
 
 $('#pagForm').addEventListener('input', (e) => {
+  if (!pg.d) return;
+  // usuário de uma rede: guarda o endereço montado; se colarem o link inteiro, fica só o @
+  if (e.target.dataset.usuario) {
+    const [i, j] = e.target.dataset.usuario.split('.').map(Number);
+    const it = pg.d.secoes[i].itens[j];
+    const rede = redeDe(it);
+    let u = e.target.value.trim();
+    if (/^https?:\/\/|\.(com|net)\//i.test(u)) { const l = lerRede(/^https?:/i.test(u) ? u : `https://${u}`); if (l?.usuario) u = l.usuario; }
+    u = u.replace(/^@/, '').replace(/[\s/?#]/g, '');
+    if (u !== e.target.value) e.target.value = u;
+    Object.assign(it, { rede, nome: REDES[rede][0], url: u ? REDES[rede][2](u) : '' });
+    const ur = $(`#pagForm [data-ur="${i}.${j}"]`);
+    if (ur) { ur.textContent = urlCurta(it.url) || '—'; ur.href = it.url || '#'; }
+    pagMudou();
+    return;
+  }
   const cam = e.target.dataset.cam;
-  if (!cam || !pg.d) return;
+  if (!cam) return;
   porCaminho(pg.d, cam, e.target.type === 'checkbox' ? e.target.checked : e.target.value);
-  if (e.target.tagName === 'TEXTAREA') ajustarArea(e.target);
+  if (e.target.tagName === 'TEXTAREA' && !e.target.matches('.pp-in, .pp-texto')) ajustarArea(e.target);
+  // endereço: o site usa o logradouro montado; a prévia "No site" acompanha
+  const end = cam.match(/^secoes\.(\d+)\.(rua|numero|complemento|bairro|cidade|uf|cep|caixa_postal)$/);
+  if (end) {
+    const s = pg.d.secoes[+end[1]];
+    s.logradouro = montarLogradouro(s);
+    const pv = $(`#pagForm [data-pv="${end[1]}"]`);
+    if (pv) pv.textContent = enderecoNoSite(s) || '—';
+  }
+  // notícia com link da matéria vira Link; sem link, é do estúdio
+  const nt = cam.match(/^itens\.(\d+)\.url$/);
+  if (nt) pg.d.itens[+nt[1]].tipo = e.target.value.trim() ? 'link' : 'propria';
   if (/^itens\.\d+\.oculta$/.test(cam)) e.target.closest('.noticia-ed')?.classList.toggle('oculta', e.target.checked);
   const conta = $(`[data-conta="${cam}"]`);
   if (conta) {
@@ -2534,10 +2874,35 @@ $('#pagForm').addEventListener('input', (e) => {
   pagMudou();
 });
 
-$('#pagForm').addEventListener('click', (e) => {
+$('#pagCorpo').addEventListener('click', (e) => {
   const b = e.target.closest('[data-acao]');
-  if (!b) return;
+  if (!b || !pg.d) return;
   const acao = b.dataset.acao;
+  if (acao === 'menu') return abrirMenu(b);
+  if (acao === 'fmt') return formatar(b);
+  if (acao === 'salvar') return salvarPagina();
+  if (acao === 'link-novo') {
+    const s = pg.d.secoes[+b.dataset.i];
+    (s.itens ||= []).push({ nome: 'Instagram', url: '', rede: 'instagram' });
+    desenharPagina();
+    pagMudou();
+    $$(`#pagForm [data-usuario^="${b.dataset.i}."]`).at(-1)?.focus();
+    return;
+  }
+  if (acao === 'feed-novo') {
+    pg.d.feeds.push(NOVOS.feeds());
+    desenharPagina();
+    pagMudou();
+    $$('#pagForm [data-cam$=".nome"][data-cam^="feeds."]').at(-1)?.focus();
+    return;
+  }
+  if (acao === 'noticia-ocultar') {
+    const it = pg.d.itens[+b.dataset.i];
+    it.oculta = !it.oculta;
+    desenharPagina();
+    pagMudou();
+    return;
+  }
   if (acao === 'img') { pg.alvoImg = b.dataset.cam; return $('#pagArquivo').click(); }
   if (acao === 'rss-alternar') return; // tratado no change
   if (acao === 'gerar') {
@@ -2550,10 +2915,13 @@ $('#pagForm').addEventListener('click', (e) => {
   }
   if (acao === 'noticia-nova') {
     pg.d.itens ||= [];
-    pg.d.itens.unshift({ id: novoId(), tipo: b.dataset.tipo, data: hojeISO(), titulo: '', texto: '', url: '', fonte: '', imagem: null, imagem_url: '' });
+    // nasce do estúdio; vira Link quando se preenche o link da matéria
+    const nova = { id: novoId(), tipo: 'propria', data: hojeISO(), titulo: '', texto: '', url: '', fonte: '', imagem: null, imagem_url: '' };
+    pg.d.itens.unshift(nova);
+    pg.abertas.add(nova.id);
     desenharPagina();
     pagMudou();
-    $('.noticia-ed input[type=text]')?.focus();
+    $('#pagForm .pp-nt[open] input')?.focus();
     return;
   }
   if (acao === 'noticia-abrir') {
@@ -2567,27 +2935,12 @@ $('#pagForm').addEventListener('click', (e) => {
     (pg.d.secoes ||= []).push(NOVA_SECAO[b.dataset.tipo]());
     desenharPagina();
     pagMudou();
-    $$('#pagForm .titulo-cartao').at(-1)?.focus();
+    const ult = $$('#pagForm .pp-sc').at(-1);
+    ult?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    ult?.querySelector('.pp-cab input')?.focus({ preventScroll: true });
     return;
   }
-  const cam = b.dataset.lista;
-  const lista = pegarCaminho(pg.d, cam) || [];
-  const i = +b.dataset.i;
-  if (acao === 'item-novo') { lista.push(NOVOS[cam.split('.').pop()]()); porCaminho(pg.d, cam, lista); }
-  else if (acao === 'item-subir' && i > 0) [lista[i - 1], lista[i]] = [lista[i], lista[i - 1]];
-  else if (acao === 'item-descer' && i < lista.length - 1) [lista[i + 1], lista[i]] = [lista[i], lista[i + 1]];
-  else if (acao === 'item-apagar') {
-    const it = lista[i];
-    const nome = it?.nome || it?.titulo || it?.descricao || it?.url || '';
-    if (!confirm(`Excluir ${nome ? `“${nome}”` : 'este item'}?`)) return;
-    lista.splice(i, 1);
-  } else return;
-  desenharPagina();
-  pagMudou();
-  if (acao === 'item-novo') {
-    const itens = $$(`[data-lista="${cam}"][data-acao="item-apagar"]`);
-    itens.at(-1)?.closest('.item-ed')?.querySelector('input, textarea')?.focus();
-  }
+  if (['item-novo', 'item-subir', 'item-descer', 'item-apagar'].includes(acao)) acaoItem(acao, b.dataset.lista, +b.dataset.i);
 });
 
 // "Buscar dados do link": título, resumo, veículo, imagem e data da matéria (preenche só o que está vazio)
@@ -2603,6 +2956,7 @@ async function lerLinkNoticia(i, bt) {
     for (const k of ['titulo', 'texto', 'fonte', 'imagem_url', 'data']) {
       if (d[k] && !(it[k] || '').trim()) { it[k] = d[k]; n++; }
     }
+    it.tipo = 'link';
     desenharPagina();
     pagMudou();
     aviso(n ? 'Dados do link preenchidos. Revise antes de salvar.' : 'Nada novo: os campos já estavam preenchidos.');
@@ -2657,6 +3011,9 @@ async function salvarPagina() {
     const sem = (pg.d.itens || []).find((x) => !(x.titulo || '').trim());
     if (sem) { aviso('Há uma notícia sem título. Dê um título ou exclua antes de salvar.', true); return; }
     pg.d.itens = (pg.d.itens || []).sort(porData);
+    pg.d.feeds = (pg.d.feeds || []).filter((f) => (f.url || '').trim());
+    pg.d.rss = pg.d.feeds[0]?.url || '';
+    pg.d.mostrar_rss = pg.d.feeds.some((f) => f.mostrar !== false);
     desenharPagina(); // a ordem pode ter mudado com as datas
   }
   estadoPag('salvando', 'Salvando…');
