@@ -755,13 +755,13 @@ body:not(.vista-projetos):not(.vista-editor) .idioma-seg button { padding: 4px 1
 /* ==== Páginas (Sobre, Contato, Privacidade) e Notícias — blocos partidos, como na
    Biblioteca › Padrões de interface do Universo: cabeçalho da seção fora da caixa,
    bandeja com 4 px de recuo e cartão branco partido em células, régua e linhas ==== */
-#paginaEd { --pp-bj: #E2E5E8; --pp-linha: #EEF1F4; --pp-campo: #E1E4E7; }
+body { --pp-bj: #E2E5E8; --pp-linha: #EEF1F4; --pp-campo: #E1E4E7; }
 .pagina-ed > * { max-width: 1160px; }
 .pp-topo { position: sticky; top: -40px; z-index: 5; background: var(--fundo); padding-top: 40px; margin-top: -40px; padding-bottom: 18px; }
 .pp-abas { display: flex; gap: 22px; font-size: 13px; margin-bottom: 10px; }
 .pp-abas a { color: var(--ardosia-2); text-decoration: none; padding-bottom: 4px; border-bottom: 2px solid transparent; }
 .pp-abas a.ativo { color: var(--ardosia); font-weight: 600; border-bottom-color: var(--ardosia); }
-#paginaEd:not([data-nome="sobre"]):not([data-nome="contato"]):not([data-nome="privacidade"]) .pp-abas { display: none; }
+.pp-abas:empty { display: none; }
 .pp-cab-pag { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 .pp-tit-pag { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; min-width: 0; }
 .pp-tit-pag h1 { margin: 0; font-size: 30px; font-weight: 700; letter-spacing: -.03em; }
@@ -816,7 +816,7 @@ body:not(.vista-projetos):not(.vista-editor) .idioma-seg button { padding: 4px 1
 .pp-rg { height: 32px; font-size: 11.5px; font-weight: 500; color: var(--ardosia-2); box-shadow: inset 0 -1px 0 #E7EBEF; }
 .pp-ln { min-height: 42px; padding-block: 5px; box-shadow: inset 0 -1px 0 var(--pp-linha); }
 .pp-ln:last-child { box-shadow: none; }
-.pp-ln.topo { align-items: start; padding-block: 8px; }
+.pp-ln.alto { align-items: start; padding-block: 8px; }
 .pp-cl { display: grid; }
 .pp-cl > label, .pp-cl > div { display: flex; flex-direction: column; gap: 5px; padding: 12px 14px; box-shadow: inset -1px 0 0 var(--pp-linha); min-width: 0; }
 .pp-cl > :last-child { box-shadow: none; }
@@ -926,3 +926,7 @@ select.pp-in { padding-right: 6px; }
   .pp-cl > label, .pp-cl > div { box-shadow: inset 0 -1px 0 var(--pp-linha); }
 }
 .pp-ln, .pp-nt > summary, .pp-rg + .pp-ln { font-size: 13px; }
+
+#historico > * { max-width: 1160px; }
+#historico .backup + .backup { box-shadow: inset 0 1px 0 var(--pp-linha); }
+#historico .pp-ln .pp-dt { line-height: 1.45; }

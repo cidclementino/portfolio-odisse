@@ -301,13 +301,12 @@ layout: null
 
   <!-- ===================== HISTÓRICO ===================== -->
   <main class="pagina" id="historico">
-    <div class="sec-cab linha">
-      <div>
-        <h1>Histórico</h1>
-        <p>Cada projeto e cada página guardam as <b>10 últimas versões</b> (salvamentos seguidos, com menos de 10 minutos entre si, contam como uma só).
-        Uma vez por mês é feito um <b>backup</b> de tudo — ficam os 12 últimos.</p>
+    <div class="pp-topo">
+      <nav class="pp-abas" id="histAbas" aria-label="Ajustes"></nav>
+      <div class="pp-cab-pag">
+        <div class="pp-tit-pag"><h1>Histórico e backups</h1><span class="pp-info">10 últimas versões de cada projeto e página · backup mensal de tudo</span></div>
+        <div class="pp-acoes-pag"><button class="bt-forte" id="btBackup">Fazer backup agora</button></div>
       </div>
-      <button class="bt-forte" id="btBackup">Fazer backup agora</button>
     </div>
     <div id="painelHistorico"></div>
   </main>

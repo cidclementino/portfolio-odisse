@@ -254,11 +254,18 @@ const GRUPOS = {
   paginas: [['sobre', 'Sobre'], ['contato', 'Contato'], ['privacidade', 'Privacidade']],
   ajustes: [['busca', 'Busca e compartilhamento'], ['historico', 'Histórico e backups']],
 };
+// abas de um grupo (Páginas ou Ajustes) no topo da própria página
+function desenharAbas(sel, atual) {
+  const g = GRUPO_DE[atual];
+  const el = $(sel);
+  if (!el) return;
+  el.innerHTML = g ? GRUPOS[g].map(([k, rot]) => `<a href="#/${k}" data-pag="${k}"${k === atual ? ' class="ativo" aria-current="page"' : ''}>${rot}</a>`).join('') : '';
+}
 const GRUPO_DE = Object.fromEntries(Object.entries(GRUPOS).flatMap(([g, l]) => l.map(([k]) => [k, g])));
 function mostrar(v, menu = v === 'editor' ? 'projetos' : v) {
   vista = v;
   const grupo = GRUPO_DE[menu];
-  const comSub = grupo && grupo !== 'paginas';
+  const comSub = false; // Páginas e Ajustes trazem as abas na própria página
   document.body.className = `vista-${v}${comSub ? ' com-sub' : ''}`;
   if (v !== 'editor') fecharSeletor();
   fecharGaveta();
@@ -2104,7 +2111,7 @@ async function abrirPagina(nome) {
   $('#pagInfo').textContent = '';
   $('#pagForm').innerHTML = '<p class="vazio">Carregando…</p>';
   $('#pagIndice').innerHTML = '';
-  $$('#pagAbas a').forEach((a) => a.classList.toggle('ativo', a.dataset.pag === nome));
+  desenharAbas('#pagAbas', nome);
   pg.equipe = undefined;
   pg.abertas = new Set();
   fecharMenu();
@@ -2276,45 +2283,34 @@ const fConta = (cam, ideal, opc = {}) => {
 };
 
 function formBusca() {
-  const pagina = (k, nome) => `
-    <div class="item-ed"><div class="item-cab"><b>${nome}</b></div><div class="item-corpo">
-      ${fLinha(`paginas.${k}.titulo`, 'Título (aba do navegador e resultado do Google)', { tr: true })}
-      ${fArea(`paginas.${k}.descricao`, 'Descrição (texto abaixo do título no Google e no preview do link)', { linhas: 3, tr: true })}
-      ${fConta(`paginas.${k}.descricao`, 155, { tr: true })}
-    </div></div>`;
-  return `
-  <section class="bloco-ed"><h2>Como o site aparece</h2>
-    <p class="nota-ed">O que está nesta aba não aparece como texto no site: é o que o Google e os aplicativos (WhatsApp,
-    Instagram, LinkedIn…) leem para mostrar o site nas buscas e nos previews de link. As páginas de cada projeto usam
-    a <b>descrição de busca</b> do projeto (editor do projeto, coluna Informações) e a capa; a descrição de cada imagem
-    fica na Galeria de imagens do projeto. Depois de salvar, as páginas lidas pelo Google se atualizam em ~2 minutos.</p>
-    <p class="nota-ed">Com o botão <b>EN</b> da barra, escreva os títulos e descrições da versão em inglês do site
-    (odisse.com.br/en/). Vazios, o site usa um texto padrão em inglês.</p>
-    <div class="geracao" id="geracao"><span id="geracaoTxt">Páginas para o Google: verificando…</span>
-      <button class="bt" data-acao="gerar">Atualizar agora</button></div>
-  </section>
-  <section class="bloco-ed"><h2>Imagem de compartilhamento</h2>
-    ${fImagem('imagem', 'Imagem do preview (Home, Sobre e Contato)')}
-    <p class="nota-ed">Aparece quando alguém compartilha o endereço do site. É cortada em 1200 × 630 px (formato deitado, 1,9 : 1) —
-    o centro da imagem é o que fica. Sem imagem, usamos a capa do primeiro projeto.</p>
-  </section>
-  <section class="bloco-ed"><h2>Páginas</h2>
-    <div class="lista-ed">${pagina('home', 'Home')}${pagina('sobre', 'Sobre')}${pagina('contato', 'Contato')}${pagina('privacidade', 'Política de privacidade')}</div>
-  </section>
-  <section class="bloco-ed"><h2>Ficha do estúdio</h2>
-    <p class="nota-ed">Vai para o Google como dados do negócio (nome, contato, endereço, redes). Ajuda o estúdio a aparecer
-    no quadro lateral das buscas e em buscas locais. Campos vazios ficam de fora.</p>
-    ${fLinha('estudio.nome', 'Nome')}
-    ${fArea('estudio.descricao', 'Descrição curta do estúdio', { linhas: 3, tr: true })}
-    ${fConta('estudio.descricao', 200, { tr: true })}
-    <p class="nota-ed">E-mail, telefone, endereço e redes sociais vêm da aba <a href="#/contato">Páginas → Contato</a> — não é preciso repetir aqui.</p>
-    ${fLinha('estudio.atende', 'Onde atende', { ph: 'João Pessoa, Paraíba e outras cidades do Brasil' })}
-    <div class="duas">${fLinha('estudio.fundacao', 'Ano de fundação', { ph: '2021' })}${fLinha('estudio.fundadores', 'Fundadores', { dica: 'Separados por vírgula.' })}</div>
-    <h3 class="sub-ed">Outros endereços do estúdio</h3>
-    <p class="nota-ed">Além das redes do Contato: Elaia, loja, outros sites do estúdio…</p>
-    ${fLista('estudio.redes', 'Endereço', (c) => `<div class="duas">${fLinha(c + '.nome', 'Nome', { ph: 'Instagram' })}${fLinha(c + '.url', 'Endereço', { ph: 'https://…' })}</div>`,
-      { compacta: true, nome: (it) => it.nome, add: 'Endereço' })}
-  </section>`;
+  const colsP = 'grid-template-columns:120px minmax(0,1fr) minmax(0,1.4fr)';
+  const pag = (k, nome) => `<div class="pp-ln alto" style="${colsP}"><b style="padding-top:6px">${nome}</b>${pIn(`paginas.${k}.titulo`, { tr: true, rot: `Título de ${nome}` })}
+    <div style="display:flex;flex-direction:column;gap:4px;min-width:0">${pArea(`paginas.${k}.descricao`, { tr: true, linhas: 2, rot: `Descrição de ${nome}` })}${fConta(`paginas.${k}.descricao`, 155, { tr: true })}</div></div>`;
+  const redes = pegarCaminho(pg.d, 'estudio.redes') || [];
+  const colsR = 'grid-template-columns:180px minmax(0,1fr) 26px';
+  const img = pg.d.imagem || {};
+  const src = img._preview || (img.ref ? imgUrl(img.ref) : '');
+  return [
+    pSec('google', pCab('Páginas para o Google', '<button type="button" class="pp-ac" data-acao="gerar">Atualizar agora</button>'),
+      `<div class="pp-ln" style="grid-template-columns:minmax(0,1fr)"><span id="geracaoTxt">Páginas para o Google: verificando…</span></div>`,
+      'Nada nesta aba aparece como texto no site: é o que o Google e os aplicativos (WhatsApp, Instagram, LinkedIn…) leem nas buscas e nos previews de link. Depois de salvar, as páginas lidas pelo Google se atualizam em ~2 minutos. Com o EN da barra, escreva a versão em inglês.'),
+    pSec('imagem', pCab('Imagem de compartilhamento'), `<div class="pp-foto-txt">
+      <div><span class="pp-rot">Imagem do preview (Home, Sobre e Contato)</span><div class="pp-foto" style="aspect-ratio:1.9">${src ? `<img src="${esc(src)}" alt="">` : 'Sem imagem'}${img._enviando ? '<b>Enviando…</b>' : ''}</div>
+        <button type="button" class="pp-ac" data-acao="img" data-cam="imagem" style="align-self:flex-start">${src ? 'Trocar imagem' : 'Escolher imagem'}</button></div>
+      <div style="justify-content:center;box-shadow:none"><p class="pp-rot" style="margin:0;line-height:1.6">Aparece quando alguém compartilha o endereço do site. É cortada em 1200 × 630 px (formato deitado, 1,9 : 1) — o centro da imagem é o que fica. Sem imagem, usamos a capa do primeiro projeto.</p></div></div>`),
+    pSec('paginas', pCab('Páginas'), `<div class="pp-rg" style="${colsP}"><span>Página</span><span>${rotEn('Título (aba do navegador e Google)', true)}</span><span>${rotEn('Descrição (Google e previews de link)', true)}</span></div>`
+      + pag('home', 'Home') + pag('sobre', 'Sobre') + pag('contato', 'Contato') + pag('privacidade', 'Privacidade'),
+      'Cada projeto usa a descrição de busca dele (editor do projeto, coluna Informações) e a capa.'),
+    pSec('estudio', pCab('Ficha do estúdio'), `<div class="pp-cl" style="grid-template-columns:minmax(0,1.4fr) 140px minmax(0,1fr)">${pCampo('Nome', pIn('estudio.nome'))}${pCampo('Ano de fundação', pIn('estudio.fundacao', { ph: '2021', attrs: ' inputmode="numeric" maxlength="4"' }))}${pCampo('Fundadores', pIn('estudio.fundadores', { ph: 'Separados por vírgula' }))}</div>
+      <div class="pp-cl"><label><span>${rotEn('Descrição curta do estúdio', true)}</span>${pArea('estudio.descricao', { tr: true, linhas: 3 })}${fConta('estudio.descricao', 200, { tr: true })}</label></div>
+      <div class="pp-cl">${pCampo('Onde atende', pIn('estudio.atende', { ph: 'João Pessoa, Paraíba e outras cidades do Brasil' }))}</div>`,
+      'Vai para o Google como dados do negócio e ajuda o estúdio a aparecer no quadro lateral e em buscas locais. E-mail, telefone, endereço e redes vêm de <a href="#/contato">Páginas › Contato</a>.'),
+    pSec('enderecos', pCab(`Outros endereços do estúdio <small>${redes.length}</small>`, pAdd('estudio.redes', 'Endereço')),
+      redes.length ? `<div class="pp-rg" style="${colsR}"><span>Nome</span><span>Endereço</span><span></span></div>`
+        + redes.map((_, i) => `<div class="pp-ln" style="${colsR}">${pIn(`estudio.redes.${i}.nome`, { ph: 'Elaia', rot: 'Nome' })}${pIn(`estudio.redes.${i}.url`, { tipo: 'url', ph: 'https://…', rot: 'Endereço', attrs: ' spellcheck="false"' })}${pMenu('estudio.redes', i, redes.length)}</div>`).join('')
+        : '<div class="pp-vazio">Nenhum ainda.</div>',
+      'Além das redes do Contato: Elaia, loja, outros sites do estúdio…'),
+  ].join('');
 }
 
 // ordem do site: abertura · equipe · núcleos · premiações · publicações (as notícias vêm da aba Notícias)
@@ -2372,6 +2368,8 @@ function indiceHtml() {
       + Object.entries(TIPOS_CONTATO).map(([k, rot]) => `<button type="button" data-acao="secao-nova" data-tipo="${k}">+ ${rot}</button>`).join('') + '</div>' + AJUDA;
   }
   if (pg.nome === 'privacidade') return '<b>Nesta página</b>' + ix('aviso', 'Aviso de cookies') + ix('politica', 'Política de privacidade') + AJUDA;
+  if (pg.nome === 'busca') return '<b>Nesta página</b>' + ix('google', 'Páginas para o Google') + ix('imagem', 'Imagem de compartilhamento') + ix('paginas', 'Páginas')
+    + ix('estudio', 'Ficha do estúdio') + ix('enderecos', 'Outros endereços', (pegarCaminho(pg.d, 'estudio.redes') || []).length);
   return '';
 }
 const tr = (o, k) => (o ? o[k] : '') || '';
@@ -2432,7 +2430,7 @@ function formSobre() {
        <a class="pp-ac" href="https://universo.odisse.com.br/#/equipe" target="_blank" rel="noopener">Editar no Universo ↗</a></div><div id="ppEquipe">${equipeHtml()}</div>`),
     pSec('nucleos', pCab(`${pTitulo('titulos.nucleos', 'Núcleos')}<small>${n('nucleos')}</small>`, pAdd('nucleos', 'Núcleo')),
       nucleos.length ? `<div class="pp-rg" style="${colsN}"><span>${rotEn('Nome', true)}</span><span>${rotEn('Descrição', true)}</span><span>Link (texto e endereço)</span><span></span></div>`
-        + nucleos.map((_, i) => `<div class="pp-ln topo" style="${colsN}">${pIn(`nucleos.${i}.nome`, { tr: true, forte: true, rot: 'Nome' })}${pArea(`nucleos.${i}.descricao`, { tr: true, linhas: 2, rot: 'Descrição' })}
+        + nucleos.map((_, i) => `<div class="pp-ln alto" style="${colsN}">${pIn(`nucleos.${i}.nome`, { tr: true, forte: true, rot: 'Nome' })}${pArea(`nucleos.${i}.descricao`, { tr: true, linhas: 2, rot: 'Descrição' })}
           <div style="display:flex;flex-direction:column;gap:6px;min-width:0">${pIn(`nucleos.${i}.link_texto`, { tr: true, ph: 'Texto do link', rot: 'Texto do link' })}${pIn(`nucleos.${i}.link_url`, { ph: 'https://…', rot: 'Endereço do link', attrs: ' spellcheck="false"' })}</div>${pMenu('nucleos', i, nucleos.length)}</div>`).join('')
         : '<div class="pp-vazio">Nenhum núcleo ainda.</div>'),
     pSec('premiacoes', pCab(`${pTitulo('titulos.premiacoes', 'Premiações')}<small>${n('premiacoes')}</small>`, pAdd('premiacoes', 'Prêmio')), linhasAnoDesc('premiacoes')),
@@ -2636,8 +2634,9 @@ function formNoticias() {
     + pSec('feeds', pCab(`Feeds (RSS) <small>${feeds.length}</small>`, '<span>os textos entram sozinhos, a cada hora</span><button type="button" class="pp-ac forte" data-acao="feed-novo">+ Feed</button>'),
       `<div class="pp-rg" style="${colsF}"><span>Nome</span><span>Endereço do feed</span><span></span><span></span></div>`
       + feeds.map((f, i) => `<div class="pp-ln" style="${colsF}">${pIn(`feeds.${i}.nome`, { ph: 'Elaia', rot: 'Nome do feed' })}${pIn(`feeds.${i}.url`, { tipo: 'url', ph: 'https://…/feed', rot: 'Endereço do feed', attrs: ' spellcheck="false"' })}
-        <label class="pp-check"><input type="checkbox" data-cam="feeds.${i}.mostrar"${f.mostrar !== false ? ' checked' : ''}> Mostrar no site</label>${pMenu('feeds', i, feeds.length)}</div>`).join('')
-      + `<div class="pp-gr">Textos recebidos</div><div id="rssLista">${rssHtml()}</div>`);
+        <label class="pp-check"><input type="checkbox" data-cam="feeds.${i}.mostrar"${f.mostrar !== false ? ' checked' : ''}> Mostrar no site</label>${pMenu('feeds', i, feeds.length)}</div>`).join(''),
+      'Para criar um feed seu, basta a ferramenta onde você publica oferecer um (o Substack oferece).')
+    + pSec('recebidos', pCab('Textos recebidos', '<span>desligue os que não devem aparecer no site</span>'), `<div id="rssLista">${rssHtml()}</div>`);
 }
 async function carregarRss() {
   const pedido = pgPedido;
@@ -2831,7 +2830,7 @@ function ajustarArea(t) {
 function desenharPagina() {
   const rolagem = $('#paginaEd').scrollTop;
   $$('#pagIdioma button').forEach((b) => b.classList.toggle('ativo', b.dataset.idioma === pg.idioma));
-  $$('#pagAbas a').forEach((a) => a.classList.toggle('ativo', a.dataset.pag === pg.nome));
+  desenharAbas('#pagAbas', pg.nome);
   const avisoEn = pg.idioma === 'en'
     ? '<div class="aviso-en"><b>Versão em inglês.</b> Os campos em azul recebem a tradução; o texto em cinza é o original. Campo vazio = o site mostra o português.</div>' : '';
   $('#pagForm').innerHTML = avisoEn + (pg.nome === 'sobre' ? formSobre() : pg.nome === 'busca' ? formBusca()
@@ -3323,6 +3322,7 @@ document.addEventListener('click', (e) => {
 
 let hist = { versoes: [], backups: [], abertos: {} };
 async function carregarHistorico() {
+  desenharAbas('#histAbas', 'historico');
   const el = $('#painelHistorico');
   if (!hist.versoes.length && !hist.backups.length) el.innerHTML = '<p class="vazio">Carregando…</p>';
   try {
@@ -3341,7 +3341,16 @@ function nomeDe(v) {
   return indice.find((r) => r.id === v.id)?.titulo || v.titulo || 'Projeto';
 }
 
+function linhaHist(v, nome) {
+  const det = v.tipo === 'projeto'
+    ? [`${v.ni ?? '?'} ${v.ni === 1 ? 'imagem' : 'imagens'}`, `${v.nt ?? '?'} ${v.nt === 1 ? 'texto' : 'textos'}`, v.visivel === false ? 'oculto' : ''].filter(Boolean).join(' · ') : 'página';
+  return `<div class="pp-ln" style="${COLS_HIST}"><b>${esc(nome)}</b><span class="pp-dt">${v.atualizado ? quando(v.atualizado) : '—'}</span>
+    <span class="pp-dt">${esc(MOTIVO[v.motivo] || 'Versão')} · ${v.motivo === 'exclusao' ? 'em' : 'substituída em'} ${quando(v.quando)}<br>${esc(det)}</span>
+    <button type="button" class="pp-ac" data-restaurar="${esc(v.chave)}" data-tipo="${v.tipo}" data-id="${esc(v.id)}" style="justify-self:end">Restaurar</button></div>`;
+}
+const COLS_HIST = 'grid-template-columns:minmax(0,1fr) 150px minmax(0,1.2fr) 100px';
 function desenharHistorico() {
+  desenharAbas('#histAbas', 'historico');
   const vivos = new Set(indice.map((r) => r.id));
   const excluidos = [];
   const vistos = new Set();
@@ -3349,30 +3358,25 @@ function desenharHistorico() {
   for (const v of hist.versoes) if (v.tipo === 'projeto' && !vivos.has(v.id) && !vistos.has(v.id)) { vistos.add(v.id); excluidos.push(v); }
   const recentes = [...hist.versoes].sort((a, b) => (b.quando || '').localeCompare(a.quando || '')).filter((v) => vivos.has(v.id) || v.tipo === 'pagina').slice(0, 15);
   const MOT = { mensal: 'Mensal', manual: 'Feito à mão' };
-  $('#painelHistorico').innerHTML = `
-    <section class="bloco-ed"><h2>Projetos excluídos</h2>
-      ${excluidos.length ? `<p class="nota-ed">Restaurar traz o projeto de volta à lista, com as imagens, como estava quando foi excluído.</p>${excluidos.map((v) => linhaVersao(v, { nome: v.titulo || 'Projeto' })).join('')}`
-        : '<p class="nota-ed">Nenhum projeto excluído recentemente.</p>'}
-    </section>
-    <section class="bloco-ed"><h2>Últimas alterações</h2>
-      <p class="nota-ed">O estado de antes de cada alteração. Também dá para ver e restaurar pelo botão <b>Versões</b> do projeto ou da página.</p>
-      ${recentes.length ? recentes.map((v) => linhaVersao(v, { nome: nomeDe(v) })).join('') : '<p class="nota-ed">Nenhuma alteração guardada ainda — começa a contar a partir de agora.</p>'}
-    </section>
-    <section class="bloco-ed"><h2>Backups</h2>
-      <p class="nota-ed">Cópia de todos os projetos e páginas, feita sozinha no dia 1 de cada mês (ficam os 12 últimos) ou pelo botão acima (ficam os 5 últimos).
-      As imagens usadas em um backup ficam guardadas enquanto ele existir. <b>Baixar</b> salva uma cópia no seu computador.</p>
-      ${hist.backups.length ? hist.backups.map((b) => `
+  const regua = `<div class="pp-rg" style="${COLS_HIST}"><span>O quê</span><span>Como estava em</span><span>Motivo</span><span></span></div>`;
+  const colsB = 'grid-template-columns:150px 110px minmax(0,1fr) auto';
+  $('#painelHistorico').innerHTML = [
+    pSec('excluidos', pCab(`Projetos excluídos <small>${excluidos.length}</small>`),
+      excluidos.length ? regua + excluidos.map((v) => linhaHist(v, v.titulo || 'Projeto')).join('') : '<div class="pp-vazio">Nenhum projeto excluído recentemente.</div>',
+      'Restaurar traz o projeto de volta à lista, com as imagens, como estava quando foi excluído.'),
+    pSec('alteracoes', pCab(`Últimas alterações <small>${recentes.length}</small>`),
+      recentes.length ? regua + recentes.map((v) => linhaHist(v, nomeDe(v))).join('') : '<div class="pp-vazio">Nenhuma alteração guardada ainda — começa a contar a partir de agora.</div>',
+      'O estado de antes de cada alteração. Também dá para ver e restaurar pelo botão Versões do projeto ou da página.'),
+    pSec('backups', pCab(`Backups <small>${hist.backups.length}</small>`),
+      hist.backups.length ? `<div class="pp-rg" style="${colsB}"><span>Data</span><span>Tipo</span><span>Conteúdo</span><span></span></div>` + hist.backups.map((b) => `
         <div class="backup" data-chave="${esc(b.chave)}">
-          <div class="versao">
-            <div class="versao-txt"><b>${quando(b.criado)}</b><small>${MOT[b.motivo] || b.motivo} · ${b.nprojetos} projetos · ${b.npaginas} páginas · ${b.kb} KB</small></div>
-            <div class="backup-acoes">
-              <button class="bt" data-backup="ver">${hist.abertos[b.chave] ? 'Fechar' : 'Ver conteúdo'}</button>
-              <button class="bt" data-backup="baixar">Baixar</button>
-            </div>
-          </div>
+          <div class="pp-ln" style="${colsB}"><b>${quando(b.criado)}</b><span class="pp-dt">${MOT[b.motivo] || esc(b.motivo)}</span>
+            <span class="pp-dt">${b.nprojetos} projetos · ${b.npaginas} páginas · ${b.kb} KB</span>
+            <span style="display:flex;gap:6px;justify-self:end"><button type="button" class="pp-ac" data-backup="ver">${hist.abertos[b.chave] ? 'Fechar' : 'Ver conteúdo'}</button><button type="button" class="pp-ac" data-backup="baixar">Baixar</button></span></div>
           ${hist.abertos[b.chave] ? conteudoBackup(b.chave) : ''}
-        </div>`).join('') : '<p class="nota-ed">Nenhum backup ainda. O primeiro mensal sai no dia 1; para fazer um agora, use o botão acima.</p>'}
-    </section>`;
+        </div>`).join('') : '<div class="pp-vazio">Nenhum backup ainda. O primeiro mensal sai no dia 1; para fazer um agora, use o botão acima.</div>',
+      'Cópia de todos os projetos e páginas, feita sozinha no dia 1 de cada mês (ficam os 12 últimos) ou pelo botão acima (ficam os 5 últimos). Baixar salva uma cópia no seu computador.'),
+  ].join('');
 }
 
 const backupsLidos = {};
@@ -3382,15 +3386,14 @@ function conteudoBackup(chave) {
   const ordem = (b.indice || []).map((r) => r.id);
   const projetos = Object.values(b.projetos || {}).sort((x, y) => ordem.indexOf(x.id) - ordem.indexOf(y.id));
   const vivos = new Set(indice.map((r) => r.id));
-  return `<div class="backup-corpo">
-    ${projetos.map((p) => `<div class="versao mini">
-      <div class="versao-txt"><b>${esc(p.titulo)}</b><small>${vivos.has(p.id) ? 'Na lista hoje' : 'Excluído depois deste backup'} · como estava em ${quando(p.atualizado)}</small></div>
-      <button class="bt" data-backup="projeto" data-id="${esc(p.id)}">Restaurar</button></div>`).join('')}
-    ${Object.entries(b.paginas || {}).map(([nome, d]) => `<div class="versao mini">
-      <div class="versao-txt"><b>Página ${esc(PAG_NOME[nome] || nome)}</b><small>como estava em ${quando(d.atualizado)}</small></div>
-      <button class="bt" data-backup="pagina" data-id="${esc(nome)}">Restaurar</button></div>`).join('')}
-    <div class="backup-tudo"><button class="bt perigo" data-backup="tudo">Restaurar tudo deste backup</button>
-      <small>Volta todos os projetos e páginas a este ponto (e a ordem da lista). Projetos criados depois continuam.</small></div>
+  const cols = 'grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) 100px';
+  return `<div class="backup-corpo pp-ed-nt">
+    ${projetos.map((p) => `<div class="pp-ln" style="${cols}"><b>${esc(p.titulo)}</b><span class="pp-dt">${vivos.has(p.id) ? 'Na lista hoje' : 'Excluído depois deste backup'} · como estava em ${quando(p.atualizado)}</span>
+      <button type="button" class="pp-ac" data-backup="projeto" data-id="${esc(p.id)}" style="justify-self:end">Restaurar</button></div>`).join('')}
+    ${Object.entries(b.paginas || {}).map(([nome, d]) => `<div class="pp-ln" style="${cols}"><b>Página ${esc(PAG_NOME[nome] || nome)}</b><span class="pp-dt">como estava em ${quando(d.atualizado)}</span>
+      <button type="button" class="pp-ac" data-backup="pagina" data-id="${esc(nome)}" style="justify-self:end">Restaurar</button></div>`).join('')}
+    <div class="pp-rodape"><small class="pp-rot">Volta todos os projetos e páginas a este ponto (e a ordem da lista). Projetos criados depois continuam.</small>
+      <button type="button" class="pp-lk perigo" data-backup="tudo">Restaurar tudo deste backup</button></div>
   </div>`;
 }
 
