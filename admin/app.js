@@ -2024,12 +2024,19 @@ const pegarCaminho = (obj, cam) => cam.split('.').reduce((o, k) => (o == null ? 
 function porCaminho(obj, cam, v) {
   const ks = cam.split('.');
   const ult = ks.pop();
-  const alvo = ks.reduce((o, k) => (o[k] ??= /^\d+$/.test(k) ? [] : {}), obj);
+  // o que falta no caminho é criado como lista quando a PRÓXIMA chave é um número (secoes.1 → secoes é lista)
+  const alvo = ks.reduce((o, k, i) => (o[k] ??= /^\d+$/.test(ks[i + 1] ?? ult) ? [] : {}), obj);
   alvo[ult] = v;
 }
 
+// cada abertura ganha um número; uma resposta que chega depois de outra página ter sido aberta
+// é descartada (antes, a resposta atrasada do Sobre podia cair dentro do Contato e ser salva lá)
+let pgPedido = 0;
 async function abrirPagina(nome) {
+  const pedido = ++pgPedido;
+  const atual = () => pedido === pgPedido;
   pg.nome = nome;
+  pg.d = null; // sem dados enquanto carrega: Salvar não faz nada
   pg.sujo = false;
   pg.enviando = 0;
   pg.rss = null;
@@ -2040,29 +2047,45 @@ async function abrirPagina(nome) {
   $('#pagInfo').textContent = '';
   $('#pagForm').innerHTML = '<p class="vazio">Carregando…</p>';
   estadoPag('pronto');
+  $('#pagSalvar').disabled = true;
+  let d;
   let semente = false;
   try {
-    pg.d = await nuvem.pagina(nome);
+    d = await nuvem.pagina(nome);
   } catch (err) {
+    if (!atual()) return;
     if (err.status !== 404) {
       $('#pagForm').innerHTML = `<p class="vazio">Não foi possível carregar a página: ${esc(err.message)}</p>`;
       return;
     }
     try {
       // a aba Busca parte de busca-semente.json (o mesmo que o gerador das páginas usa enquanto ela não é salva)
-      pg.d = nome === 'noticias' ? NOTICIAS_SEMENTE() : nome === 'busca'
+      d = nome === 'noticias' ? NOTICIAS_SEMENTE() : nome === 'busca'
         ? await (await fetch('busca-semente.json', { cache: 'no-store' })).json()
         : (await (await fetch('paginas-semente.json', { cache: 'no-store' })).json())[nome];
+      if (!d) throw new Error('sem semente');
       semente = true;
     } catch {
-      $('#pagForm').innerHTML = '<p class="vazio">Não encontrei o conteúdo atual da página.</p>';
+      if (atual()) $('#pagForm').innerHTML = '<p class="vazio">Não encontrei o conteúdo atual da página.</p>';
       return;
     }
   }
-  if (pg.nome !== nome) return;
-  if (nome === 'noticias') { pg.d.itens = (pg.d.itens || []).sort(porData); pg.d.rss_ocultos ||= []; }
-  const convertida = nome === 'contato' && separarContato(pg.d);
-  desenharPagina();
+  if (!atual()) return;
+  pg.d = d;
+  let convertida = false;
+  try {
+    if (nome === 'noticias') { pg.d.itens = (pg.d.itens || []).sort(porData); pg.d.rss_ocultos ||= []; }
+    if (nome === 'contato' && !Array.isArray(pg.d.secoes)) throw new Error('o conteúdo salvo não tem a lista de seções do Contato — restaure uma versão anterior em Versões');
+    convertida = nome === 'contato' && separarContato(pg.d);
+    desenharPagina();
+  } catch (err) {
+    pg.d = null;
+    $('#pagForm').innerHTML = `<p class="vazio">Não foi possível abrir a página: ${esc(err.message)}.</p>`;
+    estadoPag('erro', 'Conteúdo com problema');
+    $('#pagSalvar').disabled = true;
+    return;
+  }
+  estadoPag('pronto');
   $('#pagInfo').textContent = semente
     ? (nome === 'busca' ? 'Já preenchida com o que o site usa hoje. Revise, complete e salve.'
       : nome === 'noticias' ? 'Os textos da Elaia já entram sozinhos. Acrescente notícias do estúdio e links de outros sites, e salve.'
@@ -2453,7 +2476,7 @@ $('#pagForm').addEventListener('change', (e) => {
 
 $('#pagForm').addEventListener('input', (e) => {
   const cam = e.target.dataset.cam;
-  if (!cam) return;
+  if (!cam || !pg.d) return;
   porCaminho(pg.d, cam, e.target.type === 'checkbox' ? e.target.checked : e.target.value);
   if (/^itens\.\d+\.oculta$/.test(cam)) e.target.closest('.noticia-ed')?.classList.toggle('oculta', e.target.checked);
   const conta = $(`[data-conta="${cam}"]`);
