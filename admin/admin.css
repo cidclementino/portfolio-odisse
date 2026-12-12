@@ -95,7 +95,7 @@ body:not(.com-sub) .submenu { display: none; }
 main { min-height: 0; }
 body.vista-login .menu, body.vista-login .topo-acoes { display: none; }
 body:not(.vista-login) #login,
-body:not(.vista-projetos) #projetos,
+body:not(.vista-projetos):not(.vista-editor) #projetos,
 body:not(.vista-editor) #editor,
 body:not(.vista-metricas) #metricas,
 body:not(.vista-pagina) #paginaEd,
@@ -731,3 +731,44 @@ details.ref-pt div { white-space: pre-wrap; max-height: 180px; overflow: auto; p
 .tres { display: grid; grid-template-columns: 1fr 1fr 110px; gap: 0 10px; }
 .add-tipos { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; font-size: 12px; color: var(--ardosia-2); }
 .add-tipos span { margin-right: 4px; }
+
+/* ==== Refino de interface (12/12/2026), com as peças da Biblioteca › Padrões de interface do Universo ==== */
+
+/* Segmentado (fora de Projetos e do editor de projeto, que ficam como estão): trilho claro e a opção escolhida em branco (antes: preenchida em ardósia, igual a um botão) */
+body:not(.vista-projetos):not(.vista-editor) .seg { border: 0; border-radius: 9px; padding: 3px; gap: 2px; background: var(--nevoa); overflow: visible; }
+body:not(.vista-projetos):not(.vista-editor) .seg button { border-radius: 6px; padding: 5px 12px; color: var(--ardosia-2); }
+body:not(.vista-projetos):not(.vista-editor) .seg button + button { border-left: 0; }
+body:not(.vista-projetos):not(.vista-editor) .seg button:hover { color: var(--ardosia); }
+body:not(.vista-projetos):not(.vista-editor) .seg button.ativo { background: #fff; color: var(--ardosia); font-weight: 600; box-shadow: 0 1px 2px rgba(46,48,54,.12); }
+body:not(.vista-projetos):not(.vista-editor) .idioma-seg button { padding: 4px 10px; }
+
+/* "Como escrever os textos": fechado, abre quando precisar (antes: faixa fixa no topo de toda página) */
+details.formato { display: block; padding: 0; background: none; box-shadow: none; margin: -4px 0 14px; }
+details.formato > summary { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-size: 12px; font-weight: 600; color: var(--ardosia-2); list-style: none; }
+details.formato > summary::-webkit-details-marker { display: none; }
+details.formato > summary::before { content: '?'; width: 16px; height: 16px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 10.5px; font-weight: 700; background: var(--nevoa); color: var(--ardosia-2); }
+details.formato[open] > summary { color: var(--ardosia); }
+details.formato > div { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 8px; background: var(--papel); border-radius: 8px; padding: 10px 14px; box-shadow: inset 0 0 0 1px rgba(63,75,87,.07); }
+
+/* Notícias: cada item fechado numa linha; clique para editar (antes: todos os formulários abertos) */
+.noticia-ed .item-abrir { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; border: 0; background: none; padding: 0; text-align: left; }
+.noticia-ed .item-abrir b { flex: 1; }
+.noticia-ed .item-abrir::after { content: ''; width: 7px; height: 7px; border-right: 1.5px solid var(--ardosia-3); border-bottom: 1.5px solid var(--ardosia-3); transform: rotate(45deg) translate(-2px, -2px); flex: none; margin-right: 6px; }
+.noticia-ed.fechada .item-abrir::after { transform: rotate(-45deg); }
+.noticia-ed.fechada .item-cab { border-bottom: 0; }
+.noticia-ed.fechada .item-corpo { display: none; }
+.noticia-ed .item-fonte { font-size: 12px; color: var(--ardosia-3); white-space: nowrap; }
+
+/* Textos longos das páginas crescem com o conteúdo (antes: caixa fixa com rolagem dentro, no Sobre e na Privacidade) */
+#pagForm textarea.cresce { resize: none; overflow: hidden; max-height: 70vh; }
+#pagForm textarea.cresce.no-limite { overflow-y: auto; }
+
+/* Listas curtas (Premiações, Publicações, links do Contato): uma linha por item, rótulos só na primeira
+   (antes: um cartão por item, com o cabeçalho repetindo o que já está nos campos) */
+.compacta { gap: 6px; }
+.compacta .item-ed { display: flex; align-items: flex-end; gap: 6px; border: 0; background: none; }
+.compacta .item-corpo { order: 1; flex: 1; min-width: 0; padding: 0; }
+.compacta .item-cab { order: 2; padding: 0 0 12px; border: 0; }
+.compacta .item-cab b { display: none; }
+.compacta .item-ed + .item-ed .campo > span { display: none; }
+.compacta > .add-item { margin-top: 2px; }

@@ -2037,7 +2037,7 @@ $('#btSalvar').addEventListener('click', salvar);
 // O conteúdo fica na nuvem (pagina:sobre, pagina:contato). Enquanto uma página
 // nunca foi salva pelo painel, o formulário abre com o conteúdo que está hoje
 // no site (paginas-semente.json, gerado de _data/paginas.json).
-const pg = { nome: '', d: null, sujo: false, enviando: 0, alvoImg: null, idioma: 'pt', rss: null };
+const pg = { nome: '', d: null, sujo: false, enviando: 0, alvoImg: null, idioma: 'pt', rss: null, abertas: new Set() };
 const PAG_NOME = { sobre: 'Sobre', contato: 'Contato', privacidade: 'Privacidade', busca: 'Busca e compartilhamento', noticias: 'Notícias', opcoes: 'Opções dos campos' };
 const NOTICIAS_SEMENTE = () => ({ rss: 'https://odisse.substack.com/feed', mostrar_rss: true, rss_ocultos: [], itens: [] });
 const hojeISO = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
@@ -2389,9 +2389,13 @@ function itemNoticia(it, i) {
   const c = `itens.${i}`;
   const link = it.tipo === 'link';
   const img = link && it.imagem_url ? `<div class="img-previa link-img"><img src="${esc(it.imagem_url)}" alt="" referrerpolicy="no-referrer"></div>` : '';
-  return `<div class="item-ed noticia-ed${it.oculta ? ' oculta' : ''}">
-    <div class="item-cab"><span class="chip-tipo${link ? ' link' : ''}">${link ? 'Link' : 'Estúdio'}</span>
+  // fechada numa linha; abre ao clicar (a nova, ainda sem título, já abre)
+  const aberta = pg.abertas.has(it.id) || !(it.titulo || '').trim();
+  return `<div class="item-ed noticia-ed${it.oculta ? ' oculta' : ''}${aberta ? '' : ' fechada'}">
+    <div class="item-cab"><button type="button" class="item-abrir" data-acao="noticia-abrir" data-id="${esc(it.id)}" aria-expanded="${aberta}">
+      <span class="chip-tipo${link ? ' link' : ''}">${link ? 'Link' : 'Estúdio'}</span>
       <b>${esc([it.data ? new Date(it.data + 'T12:00:00').toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' }) : '', it.titulo || 'Sem título'].filter(Boolean).join(' — '))}</b>
+      ${it.fonte ? `<span class="item-fonte">${esc(it.fonte)}</span>` : ''}${it.oculta ? '<span class="item-fonte">oculta</span>' : ''}</button>
       <button class="bt ico perigo" data-acao="item-apagar" data-lista="itens" data-i="${i}" title="Excluir">✕</button>
     </div>
     <div class="item-corpo">
@@ -2468,6 +2472,14 @@ async function mostrarGeracao() {
   }
 }
 
+// textos longos crescem com o que está escrito (até 70% da tela; depois rolam por dentro)
+function ajustarArea(t) {
+  t.classList.add('cresce');
+  t.style.height = 'auto';
+  const max = window.innerHeight * 0.7;
+  t.style.height = Math.min(t.scrollHeight + 2, max) + 'px';
+  t.classList.toggle('no-limite', t.scrollHeight + 2 > max);
+}
 function desenharPagina() {
   const rolagem = $('#paginaEd').scrollTop;
   $$('#pagIdioma button').forEach((b) => b.classList.toggle('ativo', b.dataset.idioma === pg.idioma));
@@ -2476,6 +2488,7 @@ function desenharPagina() {
   $('#pagForm').innerHTML = avisoEn + (pg.nome === 'sobre' ? formSobre() : pg.nome === 'busca' ? formBusca()
     : pg.nome === 'noticias' ? formNoticias() : pg.nome === 'privacidade' ? formPrivacidade() : formContato());
   if (pg.nome === 'busca') mostrarGeracao();
+  $$('#pagForm textarea').forEach(ajustarArea);
   $('#paginaEd').scrollTop = rolagem;
   if (pg.nome === 'noticias' && !pg.rss) carregarRss();
 }
@@ -2503,6 +2516,7 @@ $('#pagForm').addEventListener('input', (e) => {
   const cam = e.target.dataset.cam;
   if (!cam || !pg.d) return;
   porCaminho(pg.d, cam, e.target.type === 'checkbox' ? e.target.checked : e.target.value);
+  if (e.target.tagName === 'TEXTAREA') ajustarArea(e.target);
   if (/^itens\.\d+\.oculta$/.test(cam)) e.target.closest('.noticia-ed')?.classList.toggle('oculta', e.target.checked);
   const conta = $(`[data-conta="${cam}"]`);
   if (conta) {
@@ -2542,6 +2556,12 @@ $('#pagForm').addEventListener('click', (e) => {
     desenharPagina();
     pagMudou();
     $('.noticia-ed input[type=text]')?.focus();
+    return;
+  }
+  if (acao === 'noticia-abrir') {
+    const id = b.dataset.id;
+    if (pg.abertas.has(id)) pg.abertas.delete(id); else pg.abertas.add(id);
+    desenharPagina();
     return;
   }
   if (acao === 'link-ler') return lerLinkNoticia(+b.dataset.i, b);
