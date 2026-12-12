@@ -2346,7 +2346,8 @@ function pTitulo(cam, padrao, tr = true) {
   return `<input data-cam="${c}" class="${en ? 'traduz' : ''}" value="${esc(v ?? (en ? '' : padrao))}" placeholder="${esc(ph)}" aria-label="Título da seção no site${en ? ' (inglês)' : ''}" title="Título da seção no site — clique para editar">`;
 }
 const pCab = (h2, lado = '') => `<div class="pp-cab"><h2>${h2}</h2>${lado ? `<div class="pp-cab-lado">${lado}</div>` : ''}</div>`;
-const pSec = (id, cab, corpo, nota = '') => `<section class="pp-sc" id="pp-${id}">${cab}<div class="pp-bj"><div class="pp-ct">${corpo}</div></div>${nota ? `<p class="pp-hn">${nota}</p>` : ''}</section>`;
+// extra: subitem da seção (rótulo menor e outra caixa, dentro da mesma seção)
+const pSec = (id, cab, corpo, nota = '', extra = '') => `<section class="pp-sc" id="pp-${id}">${cab}<div class="pp-bj"><div class="pp-ct">${corpo}</div></div>${nota ? `<p class="pp-hn">${nota}</p>` : ''}${extra}</section>`;
 const pMenu = (lista, i, n) => `<button type="button" class="pp-ic" data-acao="menu" data-lista="${lista}" data-i="${i}" data-n="${n}" aria-label="Mais ações">⋯</button>`;
 const pAdd = (lista, rot) => `<button type="button" class="pp-ac" data-acao="item-novo" data-lista="${lista}">+ ${rot}</button>`;
 const AJUDA = `<details class="pp-ajuda"><summary><i aria-hidden="true">?</i>Como escrever</summary><p>Linha em branco: novo parágrafo.<br>[texto](https://…): link.<br>[contato@…](mailto:contato@…): e-mail.<br>**texto**: negrito.</p></details>`;
@@ -2635,8 +2636,9 @@ function formNoticias() {
       `<div class="pp-rg" style="${colsF}"><span>Nome</span><span>Endereço do feed</span><span></span><span></span></div>`
       + feeds.map((f, i) => `<div class="pp-ln" style="${colsF}">${pIn(`feeds.${i}.nome`, { ph: 'Elaia', rot: 'Nome do feed' })}${pIn(`feeds.${i}.url`, { tipo: 'url', ph: 'https://…/feed', rot: 'Endereço do feed', attrs: ' spellcheck="false"' })}
         <label class="pp-check"><input type="checkbox" data-cam="feeds.${i}.mostrar"${f.mostrar !== false ? ' checked' : ''}> Mostrar no site</label>${pMenu('feeds', i, feeds.length)}</div>`).join(''),
-      'Para criar um feed seu, basta a ferramenta onde você publica oferecer um (o Substack oferece).')
-    + pSec('recebidos', pCab('Textos recebidos', '<span>desligue os que não devem aparecer no site</span>'), `<div id="rssLista">${rssHtml()}</div>`);
+      'Para criar um feed seu, basta a ferramenta onde você publica oferecer um (o Substack oferece).',
+      `<div class="pp-subcab"><b>Textos recebidos</b><span>desligue os que não devem aparecer no site</span></div>
+        <div class="pp-bj"><div class="pp-ct"><div id="rssLista">${rssHtml()}</div></div></div>`);
 }
 async function carregarRss() {
   const pedido = pgPedido;
