@@ -1122,7 +1122,7 @@ async function rotaAdmin(request, env, ctx, kv, url, recurso, id, id2) {
       const d = (await kv.get('pagina:noticias', 'json')) || {};
       const fonte = url.searchParams.get('url') || (httpOk(d.rss) ? d.rss : RSS_PADRAO);
       if (!httpOk(fonte)) return erro('endereço inválido', 400);
-      return json({ url: fonte, itens: await rss(kv, fonte, true) });
+      return json({ url: fonte, itens: await rss(kv, fonte, false, ctx) });
     }
 
     if (id && !ID.test(id)) return erro('id inválido', 400);

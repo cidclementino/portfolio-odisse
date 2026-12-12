@@ -62,6 +62,14 @@ const SITE = 'https://www.odisse.com.br';
 const imgUrl = (ref, m = true) => `${API}/img/${ref}${m ? '-m' : ''}`;
 const novoId = () => crypto.randomUUID().replace(/-/g, '').slice(0, 16);
 
+// ------------------------------------------------------------------ cópias locais
+// Como no Universo (assets/memoria.js): a tela abre na hora com a última cópia e a resposta da nuvem
+// chega por baixo — só redesenha se mudou. Cópia por navegador; a senha nunca entra aqui.
+const COPIA = 'odisse-painel:copia:';
+function lerCopia(chave) { try { return JSON.parse(localStorage.getItem(COPIA + chave) || 'null'); } catch { return null; } }
+function gravarCopia(chave, d) { try { localStorage.setItem(COPIA + chave, JSON.stringify(d)); } catch { /* cheio ou bloqueado: segue sem cópia */ } }
+const igual = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
 // ------------------------------------------------------------------ avisos
 let tAviso;
 function aviso(txt, erro = false) {
@@ -333,17 +341,26 @@ let indice = [];
 
 async function carregarLista() {
   const lista = $('#lista');
-  if (!indice.length) lista.innerHTML = '<p class="vazio">Carregando…</p>';
+  if (!indice.length) {
+    const copia = lerCopia('indice');
+    if (copia?.length) { indice = copia; desenharLista(); } else lista.innerHTML = '<p class="vazio">Carregando…</p>';
+  }
+  let novo;
   try {
-    [indice] = await Promise.all([nuvem.lista(), carregarOpcoes()]);
+    [novo] = await Promise.all([nuvem.lista(), carregarOpcoes()]);
   } catch (err) {
-    lista.innerHTML = `<p class="vazio">Não foi possível carregar os projetos: ${esc(err.message)}</p>`;
+    if (!indice.length) lista.innerHTML = `<p class="vazio">Não foi possível carregar os projetos: ${esc(err.message)}</p>`;
+    else aviso(`Sem conexão com a nuvem: mostrando a última cópia (${err.message}).`, true);
     return;
   }
+  gravarCopia('indice', novo);
+  if (igual(novo, indice) && lista.querySelector('.proj')) return;
+  indice = novo;
   desenharLista();
 }
 
 function desenharLista() {
+  gravarCopia('indice', indice);
   const vis = indice.filter((r) => r.visivel).length;
   $('#projInfo').textContent = indice.length
     ? `${indice.length} ${indice.length === 1 ? 'projeto' : 'projetos'} · ${vis} no site. Na Home, a ordem é sorteada a cada nova visita, por prioridade: primeiro os de alta, depois média, depois baixa.`
@@ -535,8 +552,22 @@ function opcoesDe(d) {
 }
 async function carregarOpcoes(forcar = false) {
   if (opcoes && !forcar) return opcoes;
+  if (!opcoes && !forcar) {
+    const copia = lerCopia('opcoes');
+    if (copia) {
+      opcoes = copia;
+      encherListas();
+      // confere por baixo, sem segurar quem pediu
+      nuvem.pagina('opcoes').then((d) => opcoesDe(d), (err) => (err.status === 404 ? opcoesDe(null) : null)).then((o) => {
+        if (o && !igual(o, opcoes)) { opcoes = o; encherListas(); }
+        if (o) gravarCopia('opcoes', o);
+      });
+      return opcoes;
+    }
+  }
   try { opcoes = opcoesDe(await nuvem.pagina('opcoes')); }
   catch (err) { if (err.status !== 404 && opcoes) return opcoes; opcoes = opcoesDe(null); }
+  gravarCopia('opcoes', opcoes);
   encherListas();
   return opcoes;
 }
@@ -2079,6 +2110,9 @@ async function abrirPagina(nome) {
   fecharMenu();
   estadoPag('pronto');
   $('#pagSalvar').disabled = true;
+  const copia = lerCopia(`pagina:${nome}`);
+  pg.conferindo = !!copia;
+  if (copia) aplicarPagina(nome, structuredClone(copia), false);
   let d;
   let semente = false;
   try {
@@ -2086,6 +2120,8 @@ async function abrirPagina(nome) {
   } catch (err) {
     if (!atual()) return;
     if (err.status !== 404) {
+      pg.conferindo = false;
+      if (copia) { estadoPag('erro', 'Sem conexão: mostrando a última cópia'); $('#pagSalvar').disabled = true; return; }
       $('#pagForm').innerHTML = `<p class="vazio">Não foi possível carregar a página: ${esc(err.message)}</p>`;
       return;
     }
@@ -2102,11 +2138,22 @@ async function abrirPagina(nome) {
     }
   }
   if (!atual()) return;
+  pg.conferindo = false;
+  if (!semente) gravarCopia(`pagina:${nome}`, d);
+  // a cópia já estava certa: nada a redesenhar
+  if (copia && !semente && igual(d, copia)) { estadoPag(pg.sujo ? 'pendente' : 'pronto', pg.sujo ? 'Alterações não salvas' : ''); return; }
+  // mudou na nuvem (outro aparelho) depois de a pessoa começar a mexer na cópia: avisa em vez de apagar o que ela fez
+  if (copia && pg.sujo) { aviso('Esta página mudou na nuvem desde a última vez. Recarregue antes de salvar para não sobrescrever.', true); return; }
+  aplicarPagina(nome, d, semente);
+}
+
+// mostra o conteúdo (da cópia local ou da nuvem) já preparado para editar
+function aplicarPagina(nome, d, semente) {
   pg.d = d;
   let convertida = false;
   try {
     if (nome === 'noticias') { pg.d.itens = (pg.d.itens || []).sort(porData); pg.d.rss_ocultos ||= []; prepararFeeds(pg.d); }
-    if (nome === 'sobre') carregarEquipe();
+    if (nome === 'sobre' && pg.equipe === undefined) carregarEquipe();
     if (nome === 'contato' && !Array.isArray(pg.d.secoes)) throw new Error('o conteúdo salvo não tem a lista de seções do Contato — restaure uma versão anterior em Versões');
     convertida = nome === 'contato' && separarContato(pg.d);
     desenharPagina();
@@ -2348,11 +2395,16 @@ function equipeHtml() {
 }
 async function carregarEquipe() {
   const pedido = pgPedido;
+  const copia = lerCopia('equipe');
+  if (copia && pg.equipe === undefined) { pg.equipe = copia; const el = $('#ppEquipe'); if (el) el.innerHTML = equipeHtml(); }
   try {
-    const r = await fetch(`${API}/api/paginas/sobre`, { cache: 'no-store' });
+    const r = await fetch(`${API}/api/paginas/sobre`);
     const d = r.ok ? await r.json() : {};
     if (pedido !== pgPedido) return;
-    pg.equipe = d.equipe_do_universo ? d.equipe || [] : [];
+    const eq = d.equipe_do_universo ? d.equipe || [] : [];
+    gravarCopia('equipe', eq);
+    if (copia && igual(eq, copia)) return;
+    pg.equipe = eq;
   } catch {
     if (pedido !== pgPedido) return;
     pg.equipe = null;
@@ -2589,7 +2641,8 @@ function formNoticias() {
 }
 async function carregarRss() {
   const pedido = pgPedido;
-  pg.rss = null;
+  const chave = `rss:${(pg.d?.feeds || []).map((f) => f.url).join('|')}`;
+  pg.rss = lerCopia(chave);
   const el = $('#rssLista');
   if (el) el.innerHTML = rssHtml();
   const feeds = (pg.d?.feeds || []).filter((f) => /^https:\/\//i.test((f.url || '').trim()));
@@ -2602,7 +2655,10 @@ async function carregarRss() {
     if (r.status === 'fulfilled') (r.value.itens || []).forEach((x) => itens.push({ ...x, feed: nome }));
     else erros.push(`${nome} (${r.reason?.message || 'erro'})`);
   });
-  pg.rss = { itens: itens.sort((a, b) => String(b.data || '').localeCompare(String(a.data || ''))), erros };
+  const novo = { itens: itens.sort((a, b) => String(b.data || '').localeCompare(String(a.data || ''))), erros };
+  if (!erros.length) gravarCopia(chave, novo);
+  if (pg.rss && igual(novo, pg.rss)) return;
+  pg.rss = novo;
   const el2 = $('#rssLista');
   if (el2) el2.innerHTML = rssHtml();
 }
@@ -3006,6 +3062,7 @@ function limparPagina(v) {
 
 async function salvarPagina() {
   if (vista !== 'pagina' || pg.enviando || !pg.d) return;
+  if (pg.conferindo) { aviso('Conferindo a versão da nuvem… tente de novo em um instante.'); return; }
   const nome = pg.nome;
   if (nome === 'noticias') {
     const sem = (pg.d.itens || []).find((x) => !(x.titulo || '').trim());
@@ -3018,7 +3075,9 @@ async function salvarPagina() {
   }
   estadoPag('salvando', 'Salvando…');
   try {
-    const res = await nuvem.gravarPagina(nome, limparPagina(pg.d));
+    const enviada = limparPagina(pg.d);
+    const res = await nuvem.gravarPagina(nome, enviada);
+    gravarCopia(`pagina:${nome}`, { ...enviada, atualizado: res.atualizado });
     if (pg.nome !== nome) return;
     pg.d.atualizado = res.atualizado;
     pg.sujo = false;
