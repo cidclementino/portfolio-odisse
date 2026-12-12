@@ -1,3 +1,6 @@
+---
+# processado pelo Jekyll só para pôr a versão no endereço do CSS e do JS (cada publicação = arquivo novo, sem cache velho)
+---
 <!doctype html>
 <html lang="pt-BR">
 <head>
@@ -6,7 +9,7 @@
   <meta name="robots" content="noindex, nofollow">
   <title>Odisse · Painel do site</title>
   <link rel="icon" href="../assets/brand/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="admin.css">
+  <link rel="stylesheet" href="admin.css?v={{ site.time | date: '%s' }}">
   <script src="../assets/js/config.js"></script>
 </head>
 <body class="vista-login">
@@ -320,6 +323,6 @@
   <div class="dica" id="dica" hidden></div>
   <div class="seletor" id="seletor" hidden></div>
 
-  <script type="module" src="app.js"></script>
+  <script type="module" src="app.js?v={{ site.time | date: '%s' }}"></script>
 </body>
 </html>
