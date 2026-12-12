@@ -685,7 +685,7 @@ details.ref-pt div { white-space: pre-wrap; max-height: 180px; overflow: auto; p
 #historico .bloco-ed { max-width: 860px; }
 
 /* ---- Notícias ------------------------------------------------------------ */
-.nova-noticia { display: flex; gap: 8px; flex-wrap: wrap; }
+.nova-noticia { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
 .conta-h { font-size: 12px; font-weight: 600; color: var(--ardosia-3); margin-left: 4px; }
 .chip-tipo { font-size: 10.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; padding: 2px 7px; border-radius: 4px; background: var(--nevoa); color: var(--ardosia-2); }
 .chip-tipo.link { background: color-mix(in srgb, var(--ocre) 18%, var(--papel)); color: #7A5226; }

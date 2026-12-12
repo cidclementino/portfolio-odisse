@@ -2410,16 +2410,13 @@ function itemNoticia(it, i) {
 function formNoticias() {
   const itens = pg.d.itens || [];
   return `
-  <section class="bloco-ed"><h2>Notícias no Sobre</h2>
-    <p class="nota-ed">O fim da página Sobre mostra as 5 notícias mais recentes; as anteriores aparecem de 5 em 5 (‹ ›). Entram as notícias
-    escritas aqui, os links para matérias de outros sites e os textos da Elaia — todos pela data, do mais novo para o mais antigo.</p>
+  <section class="bloco-ed"><h2>Do estúdio e links <span class="conta-h">${itens.length}</span></h2>
+    <p class="nota-ed">As 5 mais recentes aparecem no fim do Sobre (as anteriores, de 5 em 5), junto com os textos da Elaia, pela data.</p>
     <div class="nova-noticia">
       <button class="bt-forte" data-acao="noticia-nova" data-tipo="propria">+ Notícia do estúdio</button>
       <button class="bt" data-acao="noticia-nova" data-tipo="link">+ Link de outro site</button>
     </div>
-  </section>
-  <section class="bloco-ed"><h2>Do estúdio e links <span class="conta-h">${itens.length}</span></h2>
-    ${itens.length ? `<div class="lista-ed">${itens.map(itemNoticia).join('')}</div>` : '<p class="nota-ed">Nenhuma ainda.</p>'}
+    ${itens.length ? `<div class="lista-ed">${itens.map(itemNoticia).join('')}</div>` : ''}
   </section>
   <section class="bloco-ed"><h2>Textos da Elaia (Substack)</h2>
     ${fCheck('mostrar_rss', 'Mostrar os textos publicados na Elaia')}
