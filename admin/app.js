@@ -2390,9 +2390,10 @@ function itemNoticia(it, i) {
   const link = it.tipo === 'link';
   const img = link && it.imagem_url ? `<div class="img-previa link-img"><img src="${esc(it.imagem_url)}" alt="" referrerpolicy="no-referrer"></div>` : '';
   // fechada numa linha; abre ao clicar (a nova, ainda sem título, já abre)
-  const aberta = pg.abertas.has(it.id) || !(it.titulo || '').trim();
+  const chave = it.id || `i${i}`;
+  const aberta = pg.abertas.has(chave) || !(it.titulo || '').trim();
   return `<div class="item-ed noticia-ed${it.oculta ? ' oculta' : ''}${aberta ? '' : ' fechada'}">
-    <div class="item-cab"><button type="button" class="item-abrir" data-acao="noticia-abrir" data-id="${esc(it.id)}" aria-expanded="${aberta}">
+    <div class="item-cab"><button type="button" class="item-abrir" data-acao="noticia-abrir" data-id="${esc(chave)}" aria-expanded="${aberta}">
       <span class="chip-tipo${link ? ' link' : ''}">${link ? 'Link' : 'Estúdio'}</span>
       <b>${esc([it.data ? new Date(it.data + 'T12:00:00').toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' }) : '', it.titulo || 'Sem título'].filter(Boolean).join(' — '))}</b>
       ${it.fonte ? `<span class="item-fonte">${esc(it.fonte)}</span>` : ''}${it.oculta ? '<span class="item-fonte">oculta</span>' : ''}</button>
