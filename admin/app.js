@@ -2350,7 +2350,9 @@ const pCab = (h2, lado = '') => `<div class="pp-cab"><h2>${h2}</h2>${lado ? `<di
 const pSec = (id, cab, corpo, nota = '', extra = '') => `<section class="pp-sc" id="pp-${id}">${cab}<div class="pp-bj"><div class="pp-ct">${corpo}</div></div>${nota ? `<p class="pp-hn">${nota}</p>` : ''}${extra}</section>`;
 const pMenu = (lista, i, n) => `<button type="button" class="pp-ic" data-acao="menu" data-lista="${lista}" data-i="${i}" data-n="${n}" aria-label="Mais ações">⋯</button>`;
 const pAdd = (lista, rot) => `<button type="button" class="pp-ac" data-acao="item-novo" data-lista="${lista}">+ ${rot}</button>`;
-const AJUDA = `<details class="pp-ajuda"><summary><i aria-hidden="true">?</i>Como escrever</summary><p>Linha em branco: novo parágrafo.<br>[texto](https://…): link.<br>[contato@…](mailto:contato@…): e-mail.<br>**texto**: negrito.</p></details>`;
+const AJUDA = `<details class="pp-ajuda"><summary><i aria-hidden="true">?</i>Como escrever</summary><p>Linha em branco: novo parágrafo.<br>[texto](https://…): link.<br>[contato@…](mailto:contato@…): e-mail.<br>**texto**: negrito.<br>## no começo do parágrafo: subtítulo.<br>- no começo da linha: lista.</p></details>`;
+// barra de negrito, link e e-mail: age no campo de texto logo abaixo dela
+const barraFmt = (cls = '') => `<div class="pp-barra${cls ? ` ${cls}` : ''}" role="toolbar" aria-label="Formatação"><button type="button" data-acao="fmt" data-fmt="b" title="Negrito" style="font-weight:700">B</button><button type="button" data-acao="fmt" data-fmt="link">Link</button><button type="button" data-acao="fmt" data-fmt="email">E-mail</button></div>`;
 
 // ---- coluna "Nesta página"
 function indiceHtml() {
@@ -2425,7 +2427,7 @@ function formSobre() {
   return [
     pSec('titulo', pCab('Título da página'), `<div class="pp-ln" style="grid-template-columns:minmax(0,360px)">${pIn('titulos.sobre', { tr: true, padrao: 'Sobre', forte: true, rot: 'Título da página no site' })}</div>`),
     pSec('apresentacao', pCab('Apresentação'), `<div class="pp-foto-txt">${fotoCelula('foto', 'Foto')}
-      <label><span class="pp-rot">${rotEn('Texto', true)}</span>${pArea('descricao', { tr: true, longo: true, linhas: 12, rot: 'Texto de apresentação' })}</label></div>`),
+      <div class="pp-txt"><span class="pp-rot">${rotEn('Texto', true)}</span>${barraFmt('solta')}${pArea('descricao', { tr: true, longo: true, linhas: 12, rot: 'Texto de apresentação' })}</div></div>`),
     pSec('equipe', pCab(pTitulo('titulos.equipe', 'Equipe')),
       `<div class="pp-ln pp-eq-topo" style="grid-template-columns:minmax(0,1fr) auto"><span class="pp-rot">Vem do Universo: aparece quem está marcado “aparece no site”. Só leitura aqui.</span>
        <a class="pp-ac" href="https://universo.odisse.com.br/#/equipe" target="_blank" rel="noopener">Editar no Universo ↗</a></div><div id="ppEquipe">${equipeHtml()}</div>`),
@@ -2445,7 +2447,7 @@ function formPrivacidade() {
     pSec('aviso', pCab('Aviso de cookies'), `<div class="pp-cl"><label><span>${rotEn('Texto do aviso', true)}</span>${pArea('aviso', { tr: true, linhas: 3 })}${fConta('aviso', 200, { tr: true })}</label></div>`,
       'A caixa da primeira visita, com Aceitar e Recusar. Google Analytics e Ads só carregam depois de “Aceitar”; o link para a política entra sozinho.'),
     pSec('politica', pCab('Política de privacidade'), `<div class="pp-cl"><label><span>${rotEn('Título', true)}</span>${pIn('titulo', { tr: true, forte: true })}</label></div>
-      <div class="pp-cl"><label><span>${rotEn('Texto', true)}</span>${pArea('texto', { tr: true, longo: true, linhas: 20 })}</label></div>`,
+      <div class="pp-cl"><div><span class="pp-rot">${rotEn('Texto', true)}</span>${barraFmt('solta')}${pArea('texto', { tr: true, longo: true, linhas: 20, rot: 'Texto da política' })}</div></div>`,
       'Parágrafo começado por ## vira subtítulo; linhas começadas por - viram lista. Fica fora do menu: o link está no rodapé e no aviso de cookies.'),
   ].join('');
 }
@@ -2564,7 +2566,7 @@ function corpoSecao(s, i) {
     return `<div class="pp-rg" style="grid-template-columns:150px minmax(0,1fr) minmax(0,1fr) 26px"><span>Rede</span><span>Usuário</span><span>Link no site</span><span></span></div>`
       + (itens.length ? itens.map((it, j) => linhaRede(i, j, it)).join('') : '<div class="pp-vazio">Nenhum link ainda.</div>');
   }
-  return `<div class="pp-barra" role="toolbar" aria-label="Formatação"><button type="button" data-acao="fmt" data-fmt="b" title="Negrito" style="font-weight:700">B</button><button type="button" data-acao="fmt" data-fmt="link">Link</button><button type="button" data-acao="fmt" data-fmt="email">E-mail</button></div>${pArea(c + '.texto', { tr: true, texto: true, linhas: 4, rot: 'Texto' })}`;
+  return `${barraFmt()}${pArea(c + '.texto', { tr: true, texto: true, linhas: 4, rot: 'Texto' })}`;
 }
 const NOTA_TIPO = {
   contato: 'Ao sair do campo, o e-mail vai para minúsculas e os telefones para +55 (DDD) 00000-0000.',
@@ -2716,7 +2718,7 @@ function acaoItem(acao, cam, i) {
 
 // barra de formatação: negrito, link e e-mail em volta do que está selecionado
 function formatar(bt) {
-  const t = bt.closest('.pp-ct')?.querySelector('textarea');
+  const t = bt.closest('.pp-barra')?.parentElement.querySelector('textarea');
   if (!t) return;
   const ini = t.selectionStart, fim = t.selectionEnd;
   const sel = t.value.slice(ini, fim);
