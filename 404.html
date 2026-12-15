@@ -26,10 +26,10 @@ layout: null
 </script>
 {% include head.html %}
 </head>
-<body data-pagina="404">
+<body data-pagina="404" data-esquema="{{ site.data.esquemas.claras }}" data-estilo="corpo">
 {% include cookies.html %}
   <main class="nao-encontrada">
-    <h1><span class="t-pt">Página não encontrada</span><span class="t-en">Page not found</span></h1>
+    <h1 data-estilo="titulo-secao"><span class="t-pt">Página não encontrada</span><span class="t-en">Page not found</span></h1>
     <p><a class="t-pt" href="/">Voltar para os projetos</a><a class="t-en" href="/en/">Back to the projects</a></p>
   </main>
 </body>

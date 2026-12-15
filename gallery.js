@@ -121,7 +121,6 @@ document.addEventListener('DOMContentLoaded', function () {
     if (filtroPendente) filtrar(filtroPendente);
     restaurarPosicao();
     abrirDoEndereco();
-    if (O.pontos) O.pontos.atualizar();
   }).catch(function (err) {
     console.error(err);
     galeria.innerHTML = '<p class="gallery__aviso">' + P.esc(P.T('erro_lista', 'Não foi possível carregar os projetos agora. Tente recarregar a página.')) + '</p>';
@@ -228,7 +227,6 @@ document.addEventListener('DOMContentLoaded', function () {
     });
     var aviso = galeria.querySelector('.gallery__nenhum');
     if (aviso) aviso.hidden = n > 0;
-    if (O.pontos) O.pontos.atualizar();
     return n;
   }
   O.galeria = { filtrar: filtrar };
@@ -335,7 +333,6 @@ document.addEventListener('DOMContentLoaded', function () {
       var tam = P.tamanhosCapa();
       galeria.querySelectorAll('.gallery__thumb img[sizes]').forEach(function (im) { im.sizes = tam; });
       galeria.classList.remove('is-trocando');
-      if (window.Odisse.pontos) window.Odisse.pontos.atualizar();
     }, 180);
   });
 
@@ -394,7 +391,8 @@ document.addEventListener('DOMContentLoaded', function () {
       // some; o título para exatamente onde a barra lateral começa.
       var rowRect = row.getBoundingClientRect();
       var infoRect = info.getBoundingClientRect();
-      var deltaX = infoRect.left - rowRect.left;
+      // o respiro entre a capa e o nome fica para fora: o texto para na margem, onde começa a barra lateral
+      var deltaX = infoRect.left - rowRect.left + parseFloat(getComputedStyle(info).paddingLeft);
       var move = 'translateX(-' + deltaX + 'px)';
       info.style.transform = move;
       thumb.style.transform = move;
@@ -482,7 +480,7 @@ document.addEventListener('DOMContentLoaded', function () {
     var alturaLinha = row.offsetHeight;
     row.classList.add('is-settled');
     var de = info.getBoundingClientRect();
-    var paraX = fimCapa.right + 24, paraY = fimCapa.top + 2; // título: coluna da direita, 24 px de respiro
+    var paraX = fimCapa.right + 24, paraY = fimCapa.top + 8; // título: coluna da direita, 24 px de respiro, e a folga do acento (--acento-h)
     var dx = paraX - de.left; // a capa percorre a mesma distância que o título
 
     // a capa, no tamanho final, entrando pela esquerda (acima da faixa)
@@ -533,7 +531,6 @@ document.addEventListener('DOMContentLoaded', function () {
       row.appendChild(info);
       animInfo.cancel();
       row.classList.remove('is-settled', 'is-collapsing');
-      row.classList.add('is-voltando'); // o título fica um instante e depois some (volta ao pousar na capa)
       closePanel(panel);
       panel.getAnimations({ subtree: true }).forEach(function (an) { an.cancel(); });
       reveal.style.clipPath = '';
@@ -544,7 +541,6 @@ document.addEventListener('DOMContentLoaded', function () {
       animCapa.cancel();
       capa.remove();
       item._fechando = false;
-      window.setTimeout(function () { row.classList.remove('is-voltando'); }, 700);
       window.setTimeout(function () {
         if (panel.classList.contains('is-open')) return;
         panel.style.height = ''; panel.style.transition = '';
@@ -573,7 +569,7 @@ document.addEventListener('DOMContentLoaded', function () {
     // a resposta atrasada não monta o painel nem abre um registro de métricas
     var vez = panel._vez = (panel._vez || 0) + 1;
     var valendo = function () { return panel._vez === vez && panel.classList.contains('is-open'); };
-    panel.innerHTML = '<div class="panel__loading">' + P.esc(P.T('carregando_projeto', 'Carregando projeto…')) + '</div>';
+    panel.innerHTML = '<div class="panel__loading" data-estilo="apoio">' + P.esc(P.T('carregando_projeto', 'Carregando projeto…')) + '</div>';
     panel.classList.add('is-open');
 
     return P.projeto(slug)
@@ -609,7 +605,7 @@ document.addEventListener('DOMContentLoaded', function () {
       .catch(function (err) {
         if (!valendo()) return null;
         panel.innerHTML =
-          '<div class="panel__error">' + P.esc(P.T('erro_projeto', 'Não consegui carregar esse projeto agora.')) + ' ' +
+          '<div class="panel__error" data-estilo="apoio">' + P.esc(P.T('erro_projeto', 'Não consegui carregar esse projeto agora.')) + ' ' +
           '<a href="' + url + '">' + P.esc(P.T('pagina_propria', 'Abrir em página própria')) + '</a>.</div>';
         console.error(err);
         return null;

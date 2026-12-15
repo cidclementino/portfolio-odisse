@@ -6,7 +6,7 @@
 {%- endcomment -%}
 {%- assign L = page.lang | default: 'pt' -%}
 {%- assign R = site.data.rotas -%}
-<nav class="nav{% if page.escura %} nav--on-dark{% endif %}">
+<nav class="nav">
   <a class="nav__mark" href="{{ R.home[L] }}" aria-label="{% if L == 'en' %}Odisse — home{% else %}Odisse — início{% endif %}">{% include marca-odisse.svg %}</a>
 
   <div class="busca" data-busca role="search">
@@ -28,7 +28,7 @@
     </div>
   </div>
 
-  <div class="nav__direita" id="nav-menu">
+  <div class="nav__direita" data-estilo="rotulo" id="nav-menu">
     <ul class="nav__links">
       <li><a href="{{ R.home[L] }}"{% if page.pagina == 'home' %} aria-current="page"{% endif %}><span class="t-pt">Projetos</span><span class="t-en">Projects</span></a></li>
       <li><a href="{{ R.sobre[L] }}"{% if page.pagina == 'sobre' %} aria-current="page"{% endif %}><span class="t-pt">Sobre</span><span class="t-en">About</span></a></li>

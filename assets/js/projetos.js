@@ -95,14 +95,14 @@
 
   function meta(p) {
     var html = CAMPOS.filter(function (c) { return p[c[0]] !== undefined && String(p[c[0]]).trim() !== ''; })
-      .map(function (c) { return '<div><dt>' + T(c[0], c[1]) + '</dt><dd>' + esc(tr(p, c[0])) + '</dd></div>'; }).join('');
+      .map(function (c) { return '<div><dt data-estilo="apoio">' + T(c[0], c[1]) + '</dt><dd>' + esc(tr(p, c[0])) + '</dd></div>'; }).join('');
     return '<dl class="project__meta">' + html + '</dl>';
   }
 
   function titulo(p) {
     var local = tr(p, 'local');
-    return '<div class="project__title"><h1>' + esc(tr(p, 'titulo')) + '</h1>' +
-      (local ? '<span class="place">' + esc(local) + '</span>' : '') + '</div>';
+    return '<div class="project__title"><h1 data-estilo="titulo-secao">' + esc(tr(p, 'titulo')) + '</h1>' +
+      (local ? '<span class="place" data-estilo="apoio">' + esc(local) + '</span>' : '') + '</div>';
   }
 
   // categoria de cada item da sequência, para o filtro: imagem (fotos e renders), desenho
@@ -124,8 +124,8 @@
     if (ops.length < 2) return '';
     var rot = T('filtro_rotulo', 'Mostrar');
     return '<div class="project__filtro" role="group" aria-label="' + esc(rot) + '">' +
-      '<span class="project__filtro-rot">' + esc(rot) + '</span>' +
-      '<div class="project__filtro-opcoes">' +
+      '<span class="project__filtro-rot" data-estilo="apoio">' + esc(rot) + '</span>' +
+      '<div class="project__filtro-opcoes" data-estilo="rotulo">' +
         '<button type="button" data-filtro="" aria-pressed="true">' + esc(T('filtro_tudo', 'Tudo')) + '</button>' +
         ops.map(function (f) { return '<button type="button" data-filtro="' + f[0] + '" aria-pressed="false">' + esc(T(f[1], f[2])) + '</button>'; }).join('') +
       '</div></div>';
@@ -137,7 +137,7 @@
     var temFiltro = !!filtro(p);
     var temFicha = CAMPOS.some(function (c) { return p[c[0]] !== undefined && String(p[c[0]]).trim() !== ''; });
     if (!temFicha && !temFiltro) return '';
-    return '<div class="project__abas">' +
+    return '<div class="project__abas" data-estilo="rotulo">' +
       (temFicha ? '<button type="button" data-aba="ficha" aria-expanded="false">' + esc(T('ficha', 'Ficha')) + '</button>' : '') +
       (temFiltro ? '<button type="button" data-aba="filtro" aria-expanded="false">' + esc(T('filtro_rotulo', 'Mostrar')) +
         ' · <span class="project__abas-valor">' + esc(T('filtro_tudo', 'Tudo')) + '</span></button>' : '') +
@@ -214,8 +214,8 @@
       '<a class="gallery__row" href="' + url(r.slug) + '" aria-expanded="false">' +
         '<div class="gallery__thumb">' + capa + '</div>' +
         '<div class="gallery__info">' +
-          '<span class="gallery__title">' + esc(tr(r, 'titulo')) + '</span>' +
-          '<span class="gallery__place">' + esc(tr(r, 'local')) + '</span>' +
+          '<span class="gallery__title" data-estilo="titulo-secao">' + esc(tr(r, 'titulo')) + '</span>' +
+          '<span class="gallery__place" data-estilo="apoio">' + esc(tr(r, 'local')) + '</span>' +
         '</div>' +
       '</a>' +
       '<div class="gallery__panel"></div>' +
@@ -236,16 +236,16 @@
       return { r: r, nota: nota };
     }).sort(function (a, b) { return b.nota - a.nota; }).slice(0, n || 3);
     return '<div class="spread spread--relacionados"><div class="relacionados">' +
-      '<p class="relacionados__titulo">' + esc(T('outros', 'Outros projetos')) + '</p><ul>' +
+      '<p class="relacionados__titulo" data-estilo="rotulo">' + esc(T('outros', 'Outros projetos')) + '</p><ul>' +
       escolha.map(function (x) {
         var r = x.r, c = r.capa || {};
         var src = c.src || (c.ref ? img(c.ref, 's') : '');
         return '<li><a href="' + url(r.slug) + '" data-via="relacionados" draggable="false">' +
           '<span class="relacionados__capa">' + (src ? '<img src="' + esc(src) + '" alt="" loading="lazy" decoding="async" draggable="false">' : '') + '</span>' +
           '<span class="relacionados__txt"><span class="relacionados__nome">' + esc(tr(r, 'titulo')) + '</span>' +
-          '<span class="relacionados__local">' + esc(tr(r, 'local')) + '</span></span></a></li>';
+          '<span class="relacionados__local" data-estilo="apoio">' + esc(tr(r, 'local')) + '</span></span></a></li>';
       }).join('') + '</ul>' +
-      '<a class="relacionados__todos" href="' + local('/') + '">' + esc(T('ver_todos', 'Ver todos os projetos')) + ' →</a>' +
+      '<a class="relacionados__todos" data-estilo="rotulo" href="' + local('/') + '">' + esc(T('ver_todos', 'Ver todos os projetos')) + ' →</a>' +
       '</div></div>';
   }
 

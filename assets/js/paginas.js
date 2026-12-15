@@ -47,7 +47,7 @@
         // "## Subtítulo" (o texto pode vir logo na linha de baixo)
         if (/^##\s+/.test(linhas[0])) {
           var resto = linhas.slice(1).join('\n').trim();
-          return '<h3>' + linha(linhas[0].replace(/^##\s+/, '')) + '</h3>' + (resto ? texto(resto) : '');
+          return '<h3 data-estilo="subtitulo">' + linha(linhas[0].replace(/^##\s+/, '')) + '</h3>' + (resto ? texto(resto) : '');
         }
         if (linhas.every(function (l) { return /^\s*[-•]\s+/.test(l); })) {
           return '<ul>' + linhas.map(function (l) { return '<li>' + linha(l.replace(/^\s*[-•]\s+/, '')) + '</li>'; }).join('') + '</ul>';
@@ -81,27 +81,27 @@
     var premios = (d.premiacoes || []).length, pubs = (d.publicacoes || []).length;
     return '' +
       '<div class="sobre__wide">' +
-        '<p class="eyebrow">' + esc(titulo(t, 'sobre', 'Sobre')) + '</p>' +
+        '<h1 data-estilo="titulo-secao">' + esc(titulo(t, 'sobre', 'Sobre')) + '</h1>' +
         (foto ? '<div class="sobre__intro-photo"><div class="frame"><img src="' + esc(foto) + '" alt="Odisse — Estúdio de Arquitetura &amp; Design"></div></div>' : '') +
         '<div class="sobre__intro-text">' + texto(tr(d, 'descricao')) + '</div>' +
       '</div>' +
-      ((d.equipe || []).length ? '<div class="sobre__doc"><h3>' + esc(titulo(t, 'equipe', 'Equipe')) + '</h3><div class="equipe-grid">' +
+      ((d.equipe || []).length ? '<div class="sobre__doc"><h3 data-estilo="titulo-secao">' + esc(titulo(t, 'equipe', 'Equipe')) + '</h3><div class="equipe-grid">' +
         d.equipe.map(function (p) {
           var f = img(p.foto);
           // foto pequena (960 px) quando basta; a média (1200 px) em telas densas
           var fs = p.foto && p.foto.ref ? ' srcset="' + base() + '/img/' + encodeURIComponent(p.foto.ref) + '-s 960w, ' + esc(f) + ' 1200w" sizes="(max-width: 780px) calc(100vw - 80px), 300px"' : '';
           return '<div class="pessoa"><div class="pessoa__foto frame">' + (f ? '<img src="' + esc(f) + '"' + fs + ' alt="' + esc(p.nome) + '" loading="lazy">' : '') + '</div>' +
-            '<h4>' + esc(p.nome) + '</h4><p class="pessoa__cargo">' + esc(tr(p, 'cargo')) + '</p>' + texto(bioDe(p)) + '</div>';
+            '<h4 data-estilo="subtitulo">' + esc(p.nome) + '</h4><p class="pessoa__cargo" data-estilo="apoio">' + esc(tr(p, 'cargo')) + '</p>' + texto(bioDe(p)) + '</div>';
         }).join('') + '</div></div>' : '') +
-      ((d.nucleos || []).length ? '<div class="sobre__wide"><h3>' + esc(titulo(t, 'nucleos', 'Núcleos')) + '</h3><div class="nucleos-grid">' +
+      ((d.nucleos || []).length ? '<div class="sobre__wide"><h3 data-estilo="titulo-secao">' + esc(titulo(t, 'nucleos', 'Núcleos')) + '</h3><div class="nucleos-grid">' +
         d.nucleos.map(function (n) {
           var lt = tr(n, 'link_texto');
-          return '<div class="nucleo-box"><h4>' + esc(tr(n, 'nome')) + '</h4>' +
-            (lt ? '<p>' + link(n.link_url, lt) + '</p>' : '') + texto(tr(n, 'descricao')) + '</div>';
+          return '<div class="nucleo-box"><h4 data-estilo="subtitulo">' + esc(tr(n, 'nome')) + '</h4>' +
+            texto(tr(n, 'descricao')) + (lt ? '<p>' + link(n.link_url, lt) + '</p>' : '') + '</div>';
         }).join('') + '</div></div>' : '') +
       (premios || pubs ? '<div class="sobre__doc">' +
-        (premios ? '<h3>' + esc(titulo(t, 'premiacoes', 'Premiações')) + '</h3>' + d.premiacoes.map(anoDesc).join('') : '') +
-        (pubs ? '<h3>' + esc(titulo(t, 'publicacoes', 'Publicações')) + '</h3>' + d.publicacoes.map(anoDesc).join('') : '') +
+        (premios ? '<h3 data-estilo="titulo-secao">' + esc(titulo(t, 'premiacoes', 'Premiações')) + '</h3>' + d.premiacoes.map(anoDesc).join('') : '') +
+        (pubs ? '<h3 data-estilo="titulo-secao">' + esc(titulo(t, 'publicacoes', 'Publicações')) + '</h3>' + d.publicacoes.map(anoDesc).join('') : '') +
       '</div>' : '');
   }
 
@@ -139,7 +139,7 @@
   function contato(d) {
     return '<div class="contato__doc">' + (Array.isArray(d.secoes) ? d.secoes : []).map(function (s, i) {
       var tt = tr(s, 'titulo');
-      var tit = tt ? (i === 0 ? '<p class="eyebrow">' + esc(tt) + '</p>' : '<h3>' + esc(tt) + '</h3>') : '';
+      var tit = tt ? (i === 0 ? '<h1 data-estilo="titulo-secao">' + esc(tt) + '</h1>' : '<h3 data-estilo="titulo-secao">' + esc(tt) + '</h3>') : '';
       var corpo = s.tipo === 'contato' ? blocoContato(s) : s.tipo === 'endereco' ? blocoEndereco(s)
         : s.tipo === 'links' ? blocoLinks(s) : texto(tr(s, 'texto'));
       return corpo ? tit + corpo : '';
@@ -149,10 +149,10 @@
   // política de privacidade + botão para rever a escolha sobre cookies (assets/js/cookies.js)
   function privacidade(d) {
     return '<div class="contato__doc privacidade__doc">' +
-      '<h1 class="eyebrow">' + esc(tr(d, 'titulo') || T('privacidade', 'Política de privacidade')) + '</h1>' +
-      (d.atualizado && O.data ? '<p class="privacidade__data">' + esc(T('atualizada_em', 'Atualizada em')) + ' ' + esc(O.data(d.atualizado)) + '</p>' : '') +
+      '<h1 data-estilo="titulo-secao">' + esc(tr(d, 'titulo') || T('privacidade', 'Política de privacidade')) + '</h1>' +
+      (d.atualizado && O.data ? '<p class="privacidade__data" data-estilo="apoio">' + esc(T('atualizada_em', 'Atualizada em')) + ' ' + esc(O.data(d.atualizado)) + '</p>' : '') +
       texto(tr(d, 'texto')) +
-      '<p class="privacidade__acoes"><button type="button" class="privacidade__rever" data-cookies-rever>' + esc(T('rever_cookies', 'Rever minha escolha sobre cookies')) + '</button></p>' +
+      '<p class="privacidade__acoes"><button type="button" class="privacidade__rever" data-estilo="botao" data-cookies-rever>' + esc(T('rever_cookies', 'Rever minha escolha sobre cookies')) + '</button></p>' +
       '</div>';
   }
 
@@ -172,10 +172,10 @@
       (src ? (url ? '<a class="noticia__img" href="' + esc(url) + '"' + alvo + ' tabindex="-1" aria-hidden="true">' : '<span class="noticia__img">') +
         '<img src="' + esc(src) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">' + (url ? '</a>' : '</span>') : '') +
       '<div class="noticia__corpo">' +
-        '<p class="noticia__meta">' + [x.data ? '<time datetime="' + esc(x.data) + '">' + esc(O.data ? O.data(x.data) : x.data) + '</time>' : '', fonte ? esc(fonte) : ''].filter(Boolean).join(' · ') + '</p>' +
-        '<h4>' + (url ? '<a href="' + esc(url) + '"' + alvo + ' data-noticia="' + esc(x.tipo) + '">' + esc(tit) + (alvo ? ' <span aria-hidden="true">↗</span>' : '') + '</a>' : esc(tit)) + '</h4>' +
+        '<p class="noticia__meta" data-estilo="apoio">' + [x.data ? '<time datetime="' + esc(x.data) + '">' + esc(O.data ? O.data(x.data) : x.data) + '</time>' : '', fonte ? esc(fonte) : ''].filter(Boolean).join(' · ') + '</p>' +
+        '<h4 data-estilo="subtitulo">' + (url ? '<a href="' + esc(url) + '"' + alvo + ' data-noticia="' + esc(x.tipo) + '">' + esc(tit) + (alvo ? ' <span aria-hidden="true">↗</span>' : '') + '</a>' : esc(tit)) + '</h4>' +
         (txt ? '<div class="noticia__texto' + (longo ? ' is-curto' : '') + '">' + (url ? '<p>' + esc(txt) + '</p>' : texto(txt)) + '</div>' : '') +
-        (longo ? '<button type="button" class="noticia__mais" aria-expanded="false">' + esc(T('ler_mais', 'Ler mais')) + '</button>' : '') +
+        (longo ? '<button type="button" class="noticia__mais" data-estilo="apoio" aria-expanded="false">' + esc(T('ler_mais', 'Ler mais')) + '</button>' : '') +
       '</div></article>';
   }
 
@@ -241,7 +241,6 @@
       navEl.innerHTML = '<span>' + (de + 1) + '–' + ate + ' ' + esc(T('de', 'de')) + ' ' + d.total + '</span>' +
         '<button type="button" data-de="' + Math.max(0, de - POR_PAGINA) + '"' + (de === 0 ? ' disabled' : '') + ' aria-label="' + esc(T('mais_recentes', 'Mais recentes')) + '" title="' + esc(T('mais_recentes', 'Mais recentes')) + '">‹</button>' +
         '<button type="button" data-de="' + (de + POR_PAGINA) + '"' + (ate >= d.total ? ' disabled' : '') + ' aria-label="' + esc(T('mais_antigas', 'Mais antigas')) + '" title="' + esc(T('mais_antigas', 'Mais antigas')) + '">›</button>';
-      if (O.pontos) O.pontos.atualizar();
     }).catch(function (err) {
       delete memoria[chaveM];
       if (de === 0 && !listaEl.querySelector('.noticia')) hub.hidden = true; // sem nuvem: fica a versão da página, se houver

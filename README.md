@@ -146,6 +146,7 @@ _config.yml            configuração do Jekyll
 _layouts/default.html  casca: nav + conteúdo + rodapé (Home, Sobre, Contato)
 _includes/             head, nav, rodapé, logos em SVG (marca-odisse, selo-mao)
 _data/paginas.json     Sobre, Contato e Privacidade como estão na nuvem (gerado na publicação; fora do git)
+_data/esquemas.yml     esquema de cores das páginas claras e das escuras (nomes da marca)
 _data/rotas.yml        endereços das páginas fixas em PT e EN
 _includes/conteudo-*   corpo das páginas (o mesmo para PT e EN)
 _includes/gerado/      Sobre, Contato, Privacidade e notícias já desenhados (gerado na publicação; fora do git)
@@ -158,10 +159,10 @@ admin/                 painel (index.html, app.js, admin.css; paginas-semente.js
                        são o ponto de partida das abas que ainda não foram salvas)
 assets/js/             config (endereço da API), projetos (leitura e desenho), paginas (Sobre e
                        Contato), busca (ficha para o Google), i18n (inglês), metricas (coleta),
-                       pontos (pontos laterais), marks (logos)
+                       marks (logos)
 assets/og/             imagens de preview (gerado na publicação; fora do git)
 scripts/               gerador das páginas estáticas (roda na publicação)
-assets/fonts/          Inter variável (com eixo óptico)
+assets/fonts/          Inter variável (só o painel; o site usa as fontes da marca)
 assets/brand/          favicon e logos (SVG e PNG)
 styles.css             todo o CSS do site
 worker/                API Cloudflare Worker + KV
@@ -169,16 +170,28 @@ worker/                API Cloudflare Worker + KV
 
 ## Identidade
 
-- **Inter** em todo o site (Manual do sistema Odisse), servida localmente.
-- Palavra **ODISSE** no topo e no rodapé, **selo da mão** no rodapé e no favicon.
-- **Pontos dos cantos**: quatro, centrados na margem lateral, alinhados à
-  marca do cabeçalho (topo) e à mesma distância da base. Ardósia sobre fundo claro, claros sobre imagem ou fundo escuro.
+- **Cores, fontes e estilos de texto vêm da marca** (`https://marca.odisse.com.br/v1/marca.css`, ligada em
+  `_includes/head.html` antes do `styles.css`). O `styles.css` não tem cor nem tamanho de texto fixo.
+- **Esquemas**: `_data/esquemas.yml` diz o esquema das páginas claras (Branco) e das escuras (Azul: as que têm
+  `escura: true`). Trocar o nome ali repinta tudo: cada peça usa um papel (`--fundo`, `--texto`, `--acento`…).
+- **Estilos de texto**: `data-estilo` no HTML (inclusive no que é desenhado por `assets/js/`). Nome do projeto e
+  títulos do Sobre e do Contato: Título de seção, sempre em 22 px (`--titulo-secao` no `styles.css`). Lugar, campos
+  da ficha e créditos do rodapé: Apoio. Menu e filtro: Rótulo. Textos: Corpo.
+- Coda e Public Sans no site; a **Inter** (`assets/fonts/`) ficou só para o painel (`admin/`).
+- Palavra **ODISSE** no topo e **selo da mão** no rodapé, na cor de texto do esquema.
+- **Pontos**: nos quatro cantos de cada capa da inicial, na proporção das publicações (10 px a 20 px do canto em
+  1080) e na cor do fundo do esquema. Só CSS (`.gallery__thumb::after`).
+- **Rodapé** (`_includes/footer.html`): mão, contatos e créditos. E-mail, telefone, endereço e redes vêm do painel
+  (Páginas → Contato) na publicação; na página de Contato não se repetem.
+- **Margem lateral** única (`--gutter`, de 20 a 40 px): cabeçalho, galeria, projeto, rodapé e atalhos.
 
 ## Home: projeto aberto e rolagem (computador)
 
-- Lista: só as capas. Nome e local aparecem quando o cursor pousa na capa (ou com o foco do teclado),
-  junto com o leve aumento dela; só a capa reage — as laterais vazias da linha, não. Na vista em
-  galeria e no celular os nomes ficam sempre visíveis.
+- Lista: capa e, ao lado, nome e local, sempre visíveis; reagem ao cursor a capa e o nome, não as laterais
+  vazias da linha. O nome quebra em quantas linhas precisar. Em telas médias a capa se desloca para a esquerda
+  (e só depois diminui) para a coluna do nome nunca ficar menor que a palavra mais longa (`--nome-w`). Até
+  780 px, o nome fica abaixo da capa, alinhado à esquerda.
+- Vista em galeria: só as capas (o nome fica no `alt` da imagem).
 - Com um projeto aberto na lista, a roda rola a página até a faixa do projeto chegar ao centro da tela
   e para ali (encaixe); a partir daí, a roda move a sequência. Afastando-se do projeto, ou no centro sem
   nada a ver naquela direção, a página rola livre.

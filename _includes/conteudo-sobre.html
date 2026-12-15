@@ -14,8 +14,8 @@
 {%- assign noticias = noticias | strip %}
 <section class="sobre sobre--noticias" data-noticias{% if noticias == '' %} hidden{% endif %}>
   <div class="sobre__doc noticias">
-    <h3><span class="t-pt">Notícias</span><span class="t-en">News</span></h3>
+    <h3 data-estilo="titulo-secao"><span class="t-pt">Notícias</span><span class="t-en">News</span></h3>
     <div class="noticias__lista" aria-live="polite">{{ noticias }}</div>
-    <div class="noticias__nav" hidden></div>
+    <div class="noticias__nav" data-estilo="apoio" hidden></div>
   </div>
 </section>

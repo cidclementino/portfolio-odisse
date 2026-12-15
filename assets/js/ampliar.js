@@ -24,7 +24,7 @@
         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>' +
       '<button type="button" class="ampliar__btn ampliar__prox" aria-label="' + T('ampliar_proxima', 'Próxima imagem') + '">' +
         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>' +
-      '<span class="ampliar__contador" aria-live="polite"></span>';
+      '<span class="ampliar__contador" data-estilo="apoio" aria-live="polite"></span>';
     document.body.appendChild(caixa);
     figura = caixa.querySelector('.ampliar__palco');
     imgEl = caixa.querySelector('.ampliar__img');

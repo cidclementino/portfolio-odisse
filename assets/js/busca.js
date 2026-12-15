@@ -72,12 +72,12 @@ document.addEventListener('DOMContentLoaded', function () {
     filtrosEl.innerHTML = FILTROS.map(function (f) {
       var vs = valores(f);
       if (!vs.length) return '';
-      return '<div class="busca__grupo"><span class="busca__rotulo">' + esc(T(f, f)) + '</span><div class="busca__chips">' +
+      return '<div class="busca__grupo"><span class="busca__rotulo" data-estilo="rotulo">' + esc(T(f, f)) + '</span><div class="busca__chips" data-estilo="apoio">' +
         vs.map(function (v) {
           var on = norm(estado[f]) === norm(v);
           return '<button type="button" class="busca__chip' + (on ? ' is-on' : '') + '" data-f="' + f + '" data-v="' + esc(v) + '" aria-pressed="' + on + '">' + esc(voc(v)) + '</button>';
         }).join('') + '</div></div>';
-    }).join('') + '<div class="busca__conta"><span></span><button type="button" class="busca__limpar" hidden>' + esc(T('limpar', 'Limpar')) + '</button></div>';
+    }).join('') + '<div class="busca__conta" data-estilo="apoio"><span></span><button type="button" class="busca__limpar" hidden>' + esc(T('limpar', 'Limpar')) + '</button></div>';
   }
 
   function contar(n) { return n === 1 ? T('um_projeto', '1 projeto') : T('n_projetos', '{n} projetos', { n: n }); }
@@ -116,10 +116,10 @@ document.addEventListener('DOMContentLoaded', function () {
           var src = c.src || (c.ref ? P.img(c.ref, 's') : '');
           var linha = [tr(r, 'local'), voc(r.tipologia), r.ano].filter(Boolean).join(' · ');
           return '<li><a href="' + P.url(r.slug) + '" data-via="busca"><span class="busca__capa">' + (src ? '<img src="' + esc(src) + '" alt="" loading="lazy">' : '') + '</span>' +
-            '<span><b>' + esc(tr(r, 'titulo')) + '</b><small>' + esc(linha) + '</small></span></a></li>';
+            '<span><b>' + esc(tr(r, 'titulo')) + '</b><small data-estilo="apoio">' + esc(linha) + '</small></span></a></li>';
         }).join('') + '</ul>' +
-        '<a class="busca__todos" href="' + P.local('/') + '?' + parametros() + '">' + esc(T('ver_todos_busca', 'Ver na página de projetos')) + ' →</a>'
-      : '<p class="busca__nada">' + esc(T('nenhum', 'Nenhum projeto encontrado.')) + '</p>';
+        '<a class="busca__todos" data-estilo="rotulo" href="' + P.local('/') + '?' + parametros() + '">' + esc(T('ver_todos_busca', 'Ver na página de projetos')) + ' →</a>'
+      : '<p class="busca__nada" data-estilo="apoio">' + esc(T('nenhum', 'Nenhum projeto encontrado.')) + '</p>';
   }
 
   // o que as pessoas procuram (métricas do painel): termo depois de uma pausa na digitação

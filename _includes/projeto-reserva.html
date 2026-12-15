@@ -10,10 +10,10 @@
 {% include seo.html %}
 {% include head.html %}
 </head>
-<body data-pagina="projeto">
+<body data-pagina="projeto" data-esquema="{{ site.data.esquemas.claras }}" data-estilo="corpo">
 
 {% include pular.html %}
-<a class="project__back" href="{{ site.data.rotas.home[L] }}">
+<a class="project__back" data-estilo="rotulo" href="{{ site.data.rotas.home[L] }}">
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
   <span class="t-pt">Projetos</span><span class="t-en">Projects</span>
 </a>
@@ -22,7 +22,7 @@
 <div class="project" id="conteudo" tabindex="-1">
   <aside class="project__sidebar">
     <div>
-      <div class="project__title project__title--carregando"><h1>&nbsp;</h1><span class="place">&nbsp;</span></div>
+      <div class="project__title project__title--carregando"><h1 data-estilo="titulo-secao">&nbsp;</h1><span class="place" data-estilo="apoio">&nbsp;</span></div>
     </div>
   </aside>
 

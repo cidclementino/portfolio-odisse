@@ -11,7 +11,7 @@
 <script>try{if(localStorage.getItem('odisse-vista')==='grade')document.documentElement.classList.add('vista-grade')}catch(e){}</script>
 {% endif %}
 </head>
-<body data-pagina="{{ page.pagina | default: 'outra' }}"{% if page.escura %} class="is-dark-page"{% endif %}>
+<body data-pagina="{{ page.pagina | default: 'outra' }}" data-esquema="{% if page.escura %}{{ site.data.esquemas.escuras }}{% else %}{{ site.data.esquemas.claras }}{% endif %}" data-estilo="corpo">
 
 {% include pular.html %}
 {% include nav.html %}

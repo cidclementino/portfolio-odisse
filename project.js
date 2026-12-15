@@ -29,7 +29,6 @@ document.addEventListener('DOMContentLoaded', function () {
     if (p) acrescentarRelacionados(p);
     var registro = O.metricas && !codigoPrevia ? O.metricas.projeto(slug, via) : null;
     ligar(registro);
-    if (O.pontos) O.pontos.atualizar();
   }
 
   var pedido = codigoPrevia ? P.previa(slug, codigoPrevia) : P.projeto(slug);
@@ -42,7 +41,7 @@ document.addEventListener('DOMContentLoaded', function () {
       var desc = document.querySelector('meta[name="description"]');
       if (desc && !pronto) desc.setAttribute('content', P.tr(p, 'descricao') || (p.titulo + (p.local ? ' — ' + p.local : '') + '. Projeto do estúdio Odisse.'));
       lateral.innerHTML = P.titulo(p) + P.abas(p) + P.meta(p) + P.filtro(p) +
-        (codigoPrevia ? '<p class="project__previa">' + P.esc(P.T('previa', 'Prévia — este projeto ainda não está publicado.')) + '</p>' : '');
+        (codigoPrevia ? '<p class="project__previa" data-estilo="apoio">' + P.esc(P.T('previa', 'Prévia — este projeto ainda não está publicado.')) + '</p>' : '');
       track.innerHTML = P.spreads(p);
       track.removeAttribute('data-filtro');
       lateral.classList.remove('aba-ficha', 'aba-filtro');
@@ -52,8 +51,8 @@ document.addEventListener('DOMContentLoaded', function () {
   }).catch(function (err) {
     console.error(err);
     if (pronto) return iniciar(null); // sem nuvem, fica a versão da página
-    lateral.innerHTML = '<div class="project__title"><h1>' + P.esc(P.T('nao_encontrado', 'Projeto não encontrado')) + '</h1>' +
-      '<span class="place"><a href="' + P.local('/') + '">' + P.esc(P.T('ver_todos', 'Ver todos os projetos')) + '</a></span></div>';
+    lateral.innerHTML = '<div class="project__title"><h1 data-estilo="titulo-secao">' + P.esc(P.T('nao_encontrado', 'Projeto não encontrado')) + '</h1>' +
+      '<span class="place" data-estilo="apoio"><a href="' + P.local('/') + '">' + P.esc(P.T('ver_todos', 'Ver todos os projetos')) + '</a></span></div>';
   });
 
   // o último card: outros projetos (só os publicados; a prévia também mostra)
