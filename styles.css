@@ -1097,7 +1097,7 @@ footer a:not(.footer__selo):hover { text-decoration: underline; text-decoration-
   background: var(--texto);
   color: var(--fundo);
   text-decoration: none;
-  border-radius: 2px;
+  border-radius: var(--odisse-raio-botao);
   transform: translateY(-160%);
   transition: transform 0.15s ease;
 }
@@ -1117,7 +1117,7 @@ footer a:not(.footer__selo):hover { text-decoration: underline; text-decoration-
 .privacidade__doc p + p { margin-top: 10px; }
 .privacidade__acoes { margin-top: 40px !important; }
 .privacidade__rever {
-  background: none; color: inherit; border: 1px solid var(--contorno);
+  background: none; color: inherit; border: 1px solid var(--contorno); border-radius: var(--odisse-raio-botao);
   padding: 12px 18px; cursor: pointer; transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 }
 .privacidade__rever:hover { background: var(--acento); border-color: var(--acento); color: var(--sobre-acento); }
@@ -1142,7 +1142,7 @@ footer a:not(.footer__selo):hover { text-decoration: underline; text-decoration-
 .cookies__acoes { display: flex; gap: 8px; justify-content: flex-end; }
 .cookies__bt {
   padding: 8px 14px; cursor: pointer;
-  background: transparent; color: var(--texto); border: 1px solid var(--contorno);
+  background: transparent; color: var(--texto); border: 1px solid var(--contorno); border-radius: var(--odisse-raio-botao);
   transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
 }
 .cookies__bt:hover { border-color: var(--texto); }
