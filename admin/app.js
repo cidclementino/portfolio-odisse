@@ -2259,7 +2259,6 @@ function fTituloCartao(cam, ph) {
 }
 
 const NOVOS = {
-  nucleos: () => ({ nome: '', link_texto: '', link_url: '', descricao: '' }),
   premiacoes: () => ({ ano: String(new Date().getFullYear()), descricao: '', link: '' }),
   publicacoes: () => ({ ano: String(new Date().getFullYear()), descricao: '', link: '' }),
   feeds: () => ({ nome: '', url: '', mostrar: true }),
@@ -2300,12 +2299,13 @@ function formBusca() {
     pSec('paginas', pCab('Páginas'), `<div class="pp-rg" style="${colsP}"><span>Página</span><span>${rotEn('Título (aba do navegador e Google)', true)}</span><span>${rotEn('Descrição (Google e previews de link)', true)}</span></div>`
       + pag('home', 'Home') + pag('sobre', 'Sobre') + pag('contato', 'Contato') + pag('privacidade', 'Privacidade'),
       'Cada projeto usa a descrição de busca dele (editor do projeto, coluna Informações) e a capa.'),
-    pSec('estudio', pCab('Ficha do estúdio'), `${avisoMarca}${linhaMarca('Nome', pegarCaminho(pg.d, 'estudio.nome'))}${linhaMarca('Descrição', pegarCaminho(pg.d, 'estudio.descricao'))}${linhaMarca('Em inglês', pegarCaminho(pg.d, 'estudio.descricao_en'))}${linhaMarca('Fundadores', pegarCaminho(pg.d, 'estudio.fundadores'))}
-      <div class="pp-cl" style="grid-template-columns:140px minmax(0,1fr)">${pCampo('Ano de fundação', pIn('estudio.fundacao', { ph: '2021', attrs: ' inputmode="numeric" maxlength="4"' }))}${pCampo('Onde atende', pIn('estudio.atende', { ph: 'João Pessoa, Paraíba e outras cidades do Brasil' }))}</div>`,
-      'Vai para o Google como dados do negócio e ajuda o estúdio a aparecer no quadro lateral e em buscas locais. E-mail, telefone, endereço e redes também vêm da marca.'),
-    pSec('enderecos', pCab(`Outros endereços do estúdio <small>${redes.length}</small>`),
-      avisoMarca + redes.map((x) => linhaMarca(x.nome, urlCurta(x.url))).join(''),
-      'Além das redes do Contato: Elaia, loja, outros sites do estúdio…'),
+    pSec('estudio', pCab('Ficha do estúdio', ladoUniverso('empresa')), `${linhaMarca('Nome', pegarCaminho(pg.d, 'estudio.nome'))}${linhaMarca('Descrição', pegarCaminho(pg.d, 'estudio.descricao'))}${linhaMarca('Em inglês', pegarCaminho(pg.d, 'estudio.descricao_en'))}${linhaMarca('Fundadores', pegarCaminho(pg.d, 'estudio.fundadores'))}
+`, '', 'leitura'),
+    pSec('negocio', pCab('Dados para o Google'), `<div class="pp-cl" style="grid-template-columns:140px minmax(0,1fr)">${pCampo('Ano de fundação', pIn('estudio.fundacao', { ph: '2021', attrs: ' inputmode="numeric" maxlength="4"' }))}${pCampo('Onde atende', pIn('estudio.atende', { ph: 'João Pessoa, Paraíba e outras cidades do Brasil' }))}</div>`,
+      'Ajuda o estúdio a aparecer no quadro lateral e em buscas locais.'),
+    pSec('enderecos', pCab(`Outros endereços do estúdio <small>${redes.length}</small>`, ladoUniverso('marca')),
+      redes.map((x) => linhaMarca(x.nome, urlCurta(x.url))).join(''),
+      '', 'leitura'),
   ].join('');
 }
 
@@ -2343,7 +2343,8 @@ function pTitulo(cam, padrao, tr = true) {
 }
 const pCab = (h2, lado = '') => `<div class="pp-cab"><h2>${h2}</h2>${lado ? `<div class="pp-cab-lado">${lado}</div>` : ''}</div>`;
 // extra: subitem da seção (rótulo menor e outra caixa, dentro da mesma seção)
-const pSec = (id, cab, corpo, nota = '', extra = '') => `<section class="pp-sc" id="pp-${id}">${cab}<div class="pp-bj"><div class="pp-ct">${corpo}</div></div>${nota ? `<p class="pp-hn">${nota}</p>` : ''}${extra}</section>`;
+// tipo 'leitura': caixa inteira cinza, só leitura (o conteúdo vem do Universo)
+const pSec = (id, cab, corpo, nota = '', tipo = '', extra = '') => `<section class="pp-sc${tipo ? ` is-${tipo}` : ''}" id="pp-${id}">${cab}<div class="pp-bj"><div class="pp-ct">${corpo}</div></div>${nota ? `<p class="pp-hn">${nota}</p>` : ''}${extra}</section>`;
 const pMenu = (lista, i, n) => `<button type="button" class="pp-ic" data-acao="menu" data-lista="${lista}" data-i="${i}" data-n="${n}" aria-label="Mais ações">⋯</button>`;
 const pAdd = (lista, rot) => `<button type="button" class="pp-ac" data-acao="item-novo" data-lista="${lista}">+ ${rot}</button>`;
 const AJUDA = `<details class="pp-ajuda"><summary><i aria-hidden="true">?</i>Como escrever</summary><p>Linha em branco: novo parágrafo.<br>[texto](https://…): link.<br>[contato@…](mailto:contato@…): e-mail.<br>**texto**: negrito.<br>## no começo do parágrafo: subtítulo.<br>- no começo da linha: lista.</p></details>`;
@@ -2380,6 +2381,12 @@ function fotoCelula(cam, rot) {
   return `<div><span class="pp-rot">${rot}</span><div class="pp-foto">${src ? `<img src="${esc(src)}" alt="">` : 'Sem foto'}${v._enviando ? '<b>Enviando…</b>' : ''}</div>
     <button type="button" class="pp-ac" data-acao="img" data-cam="${cam}" style="align-self:flex-start">${src ? 'Trocar foto' : 'Escolher foto'}</button></div>`;
 }
+// foto do estúdio: a que o site mostra agora (Universo › Empresa)
+function fotoEstudioHtml() {
+  const v = pg.fotoEstudio || pegarCaminho(pg.d, 'foto') || {};
+  const src = v.ref ? `${API}/img/${v.ref}-m` : v.src || '';
+  return `<div class="pp-foto">${src ? `<img src="${esc(src)}" alt="">` : 'Sem foto'}</div>`;
+}
 function equipeHtml() {
   if (pg.equipe === undefined) return '<div class="pp-vazio">Lendo a equipe do Universo…</div>';
   if (!pg.equipe || !pg.equipe.length) return '<div class="pp-vazio">Ninguém marcado “aparece no site” no Universo.</div>';
@@ -2399,6 +2406,8 @@ async function carregarEquipe() {
     const d = r.ok ? await r.json() : {};
     if (pedido !== pgPedido) return;
     const eq = d.equipe_do_universo ? d.equipe || [] : [];
+    pg.fotoEstudio = d.foto;
+    const ft = $('#ppFotoEstudio'); if (ft) ft.innerHTML = fotoEstudioHtml();
     gravarCopia('equipe', eq);
     if (copia && igual(eq, copia)) return;
     pg.equipe = eq;
@@ -2419,19 +2428,16 @@ function linhasAnoDesc(lista) {
 function formSobre() {
   const n = (k) => (pg.d[k] || []).length;
   const nucleos = pg.d.nucleos || [];
-  const colsN = 'grid-template-columns:150px minmax(0,1fr) 200px 26px';
+  const colsN = 'grid-template-columns:150px minmax(0,1fr) 240px';
   return [
     pSec('titulo', pCab('Título da página'), `<div class="pp-ln" style="grid-template-columns:minmax(0,360px)">${pIn('titulos.sobre', { tr: true, padrao: 'Sobre', forte: true, rot: 'Título da página no site' })}</div>`),
-    pSec('apresentacao', pCab('Apresentação'), `<div class="pp-foto-txt">${fotoCelula('foto', 'Foto')}
-      <div class="pp-txt"><span class="pp-rot">${rotEn('Texto', true)}</span>${barraFmt('solta')}${pArea('descricao', { tr: true, longo: true, linhas: 12, rot: 'Texto de apresentação' })}</div></div>`),
-    pSec('equipe', pCab(pTitulo('titulos.equipe', 'Equipe')),
-      `<div class="pp-ln pp-eq-topo" style="grid-template-columns:minmax(0,1fr) auto"><span class="pp-rot">Vem do Universo: aparece quem está marcado “aparece no site”. Só leitura aqui.</span>
-       <a class="pp-ac" href="https://universo.odisse.com.br/#/equipe" target="_blank" rel="noopener">Editar no Universo ↗</a></div><div id="ppEquipe">${equipeHtml()}</div>`),
-    pSec('nucleos', pCab(`${pTitulo('titulos.nucleos', 'Núcleos')}<small>${n('nucleos')}</small>`, pAdd('nucleos', 'Núcleo')),
-      nucleos.length ? `<div class="pp-rg" style="${colsN}"><span>${rotEn('Nome', true)}</span><span>${rotEn('Descrição', true)}</span><span>Link (texto e endereço)</span><span></span></div>`
-        + nucleos.map((_, i) => `<div class="pp-ln alto" style="${colsN}">${pIn(`nucleos.${i}.nome`, { tr: true, forte: true, rot: 'Nome' })}${pArea(`nucleos.${i}.descricao`, { tr: true, linhas: 2, rot: 'Descrição' })}
-          <div style="display:flex;flex-direction:column;gap:6px;min-width:0">${pIn(`nucleos.${i}.link_texto`, { tr: true, ph: 'Texto do link', rot: 'Texto do link' })}${pIn(`nucleos.${i}.link_url`, { ph: 'https://…', rot: 'Endereço do link', attrs: ' spellcheck="false"' })}</div>${pMenu('nucleos', i, nucleos.length)}</div>`).join('')
-        : '<div class="pp-vazio">Nenhum núcleo ainda.</div>'),
+    pSec('apresentacao', pCab('Apresentação', ladoUniverso('empresa')), `<div class="pp-foto-txt"><div id="ppFotoEstudio">${fotoEstudioHtml()}</div>
+      <div class="pp-txt pp-leitura-txt">${esc(pegarCaminho(pg.d, pg.idioma === 'en' ? 'descricao_en' : 'descricao') || (pg.idioma === 'en' ? 'Sem texto em inglês' : 'Sem texto'))}</div></div>`, '', 'leitura'),
+    pSec('equipe', pCab(pTitulo('titulos.equipe', 'Equipe'), ladoUniverso('equipe')), `<div id="ppEquipe">${equipeHtml()}</div>`, '', 'leitura'),
+    pSec('nucleos', pCab(`${pTitulo('titulos.nucleos', 'Núcleos')}<small>${n('nucleos')}</small>`, ladoUniverso('marca')),
+      `<div class="pp-rg" style="${colsN}"><span>Nome</span><span>${rotEn('Descrição', true)}</span><span>${rotEn('Texto do link', true)}</span></div>`
+        + nucleos.map((x, i) => `<div class="pp-ln alto" style="${colsN}"><b>${esc(x.nome)}</b><span>${esc((pg.idioma === 'en' ? x.descricao_en : x.descricao) || '—')}</span>
+          <div class="pp-nuc-link">${pIn(`nucleos.${i}.link_texto`, { tr: true, rot: 'Texto do link' })}<small>${esc(urlCurta(x.link_url))}</small></div></div>`).join(''), '', 'leitura'),
     pSec('premiacoes', pCab(`${pTitulo('titulos.premiacoes', 'Premiações')}<small>${n('premiacoes')}</small>`, pAdd('premiacoes', 'Prêmio')), linhasAnoDesc('premiacoes')),
     pSec('publicacoes', pCab(`${pTitulo('titulos.publicacoes', 'Publicações')}<small>${n('publicacoes')}</small>`, pAdd('publicacoes', 'Publicação')), linhasAnoDesc('publicacoes')),
   ].join('');
@@ -2543,15 +2549,14 @@ function linhaRede(i, j, it) {
   return `<div class="pp-ln" style="grid-template-columns:150px minmax(0,1fr) minmax(0,1fr) 26px">${sel}${meio}
     <button type="button" class="pp-ic" data-acao="item-apagar" data-lista="secoes.${i}.itens" data-i="${j}" aria-label="Tirar link">×</button></div>`;
 }
-// dados que vêm da marca (Universo › Marca): aqui só leitura, como a equipe do Sobre
-const avisoMarca = `<div class="pp-ln pp-eq-topo" style="grid-template-columns:minmax(0,1fr) auto"><span class="pp-rot">Vem da marca. Só leitura aqui.</span>
-  <a class="pp-ac" href="https://universo.odisse.com.br/#/marca" target="_blank" rel="noopener">Editar no Universo ↗</a></div>`;
+// caixas que vêm do Universo: só leitura, inteiras em cinza; o lado do título leva à página onde se edita
+const ladoUniverso = (rota) => `<span>Apenas leitura</span><a class="pp-ac" href="https://universo.odisse.com.br/#/${rota}" target="_blank" rel="noopener">Editar no Universo</a>`;
 const linhaMarca = (nome, valor) => `<div class="pp-ln" style="grid-template-columns:150px minmax(0,1fr)"><span class="pp-rot">${esc(nome)}</span><span>${esc(valor || '—')}</span></div>`;
 function corpoSecao(s, i) {
   const c = `secoes.${i}`;
   const tipo = s.tipo || 'texto';
   if (s.da_marca) {
-    return avisoMarca + (tipo === 'contato' ? linhaMarca('E-mail', s.email) + linhaMarca('Telefone', s.telefone) + linhaMarca('WhatsApp', s.whatsapp)
+    return (tipo === 'contato' ? linhaMarca('E-mail', s.email) + linhaMarca('Telefone', s.telefone) + linhaMarca('WhatsApp', s.whatsapp)
       : tipo === 'endereco' ? linhaMarca('Endereço', s.logradouro) + linhaMarca('Bairro', s.bairro) + linhaMarca('Cidade', [s.cidade, s.uf].filter(Boolean).join(' – ')) + linhaMarca('CEP', s.cep) + linhaMarca('Caixa postal', s.caixa_postal)
         : (s.itens || []).map((it) => linhaMarca(it.nome, urlCurta(it.url))).join(''));
   }
@@ -2583,8 +2588,8 @@ function formContato() {
   if (!secoes.length) return '<div class="pp-bj"><div class="pp-ct"><div class="pp-vazio">Nenhuma seção ainda. Use “Nova seção” ao lado.</div></div></div>';
   return secoes.map((s, i) => {
     const tipo = s.tipo || 'texto';
-    const lado = (tipo === 'links' && !s.da_marca ? `<button type="button" class="pp-ac" data-acao="link-novo" data-i="${i}">+ Link</button>` : '') + pMenu('secoes', i, secoes.length);
-    return pSec(`s${i}`, pCab(`${pTitulo(`secoes.${i}.titulo`, TIPOS_CONTATO[tipo])}<small>${DESC_TIPO[tipo]}</small>`, lado), corpoSecao(s, i), s.da_marca ? '' : NOTA_TIPO[tipo] || '');
+    const lado = (s.da_marca ? ladoUniverso(tipo === 'links' ? 'canais' : 'empresa') : '') + (tipo === 'links' && !s.da_marca ? `<button type="button" class="pp-ac" data-acao="link-novo" data-i="${i}">+ Link</button>` : '') + pMenu('secoes', i, secoes.length);
+    return pSec(`s${i}`, pCab(`${pTitulo(`secoes.${i}.titulo`, TIPOS_CONTATO[tipo])}<small>${DESC_TIPO[tipo]}</small>`, lado), corpoSecao(s, i), s.da_marca ? '' : NOTA_TIPO[tipo] || '', s.da_marca ? 'leitura' : '');
   }).join('');
 }
 

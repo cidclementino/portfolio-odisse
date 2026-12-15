@@ -1,5 +1,5 @@
 // Dados do estúdio que vêm da marca (marca-odisse/odisse.json, editado em Universo › Marca): contato, endereço,
-// redes, nome e descrição. Usado pelo Worker (o que o site e o painel leem) e por scripts/gerar-estaticas.mjs.
+// redes, nome e descrição; no Sobre, o texto de apresentação e os núcleos. Usado pelo Worker (o que o site e o painel leem) e por scripts/gerar-estaticas.mjs.
 // O que está guardado no painel fica só de reserva, se a marca não responder.
 
 export const MARCA_JSON = 'https://raw.githubusercontent.com/cidclementino/marca-odisse/main/odisse.json';
@@ -53,6 +53,28 @@ export function estudioComMarca(est, marca) {
     da_marca: true,
   };
 }
+
+// Sobre: o texto longo da Empresa e os núcleos (nome, descrição e endereço). Do painel fica só o texto de cada link,
+// achado pelo id do núcleo ou, nas páginas gravadas antes, pelo nome ("Elaia" = "Odisse Elaia").
+const chaveNucleo = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/^odisse\s+/, '').trim();
+export function sobreComMarca(pg, marca) {
+  if (!marca) return pg;
+  const t = marca.textos || {};
+  const antigos = pg.nucleos || [];
+  const nucleos = (marca.nucleos || []).filter((n) => !n.marca_mae && n.descricao).map((n) => {
+    const a = antigos.find((x) => x.id === n.id) || antigos.find((x) => !x.id && chaveNucleo(x.nome) === chaveNucleo(n.nome)) || {};
+    const url = [...(n.sites || []).map((k) => marca.sites?.[k]), ...(n.redes || []).map((k) => marca.redes?.[k])].find(https);
+    return { id: n.id, nome: n.nome, descricao: n.descricao, descricao_en: n.descricao_en || '',
+      link_texto: a.link_texto || '', link_texto_en: a.link_texto_en || '', link_url: url || a.link_url || '' };
+  });
+  return {
+    ...pg,
+    ...(t.longo ? { descricao: t.longo, descricao_en: t.longo_en || '' } : {}),
+    ...(nucleos.length ? { nucleos } : {}),
+    da_marca: true,
+  };
+}
+
 export const paginaComMarca = (nome, pg, marca) => (!pg || !marca ? pg
   : nome === 'contato' ? contatoComMarca(pg, marca)
-    : nome === 'busca' ? { ...pg, estudio: estudioComMarca(pg.estudio, marca) } : pg);
+    : nome === 'sobre' ? sobreComMarca(pg, marca) : nome === 'busca' ? { ...pg, estudio: estudioComMarca(pg.estudio, marca) } : pg);

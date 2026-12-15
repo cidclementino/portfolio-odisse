@@ -146,7 +146,7 @@ _config.yml            configuração do Jekyll
 _layouts/default.html  casca: nav + conteúdo + rodapé (Home, Sobre, Contato)
 _includes/             head, nav, rodapé, busca, cookies, WhatsApp (logo e mão: gerado/logo.svg e gerado/selo.svg)
 _data/paginas.json     Sobre, Contato e Privacidade como estão na nuvem (gerado na publicação; fora do git)
-_data/esquemas.yml     esquema de cores das páginas claras e das escuras (nomes da marca)
+_data/esquemas.json    esquema das páginas claras e das escuras: principal e secundário do Estúdio na marca (gerado)
 _data/rotas.yml        endereços das páginas fixas em PT e EN
 _includes/conteudo-*   corpo das páginas (o mesmo para PT e EN)
 _includes/gerado/      Sobre, Contato, Privacidade e notícias já desenhados (gerado na publicação; fora do git)
@@ -171,8 +171,8 @@ worker/                API Cloudflare Worker + KV
 
 - **Cores, fontes e estilos de texto vêm da marca** (`https://marca.odisse.com.br/v1/marca.css`, ligada em
   `_includes/head.html` antes do `styles.css`). O `styles.css` não tem cor nem tamanho de texto fixo.
-- **Esquemas**: `_data/esquemas.yml` diz o esquema das páginas claras (Branco) e das escuras (Azul: as que têm
-  `escura: true`). Trocar o nome ali repinta tudo: cada peça usa um papel (`--fundo`, `--texto`, `--acento`…).
+- **Esquemas**: as páginas claras usam o esquema principal do Estúdio e as escuras (as que têm `escura: true`), o secundário,
+  escolhidos em Universo › Marca › Núcleos (`_data/esquemas.json`, gerado). Cada peça usa um papel (`--fundo`, `--texto`, `--acento`…).
 - **Estilos de texto**: `data-estilo` no HTML (inclusive no que é desenhado por `assets/js/`). Nome do projeto e
   títulos do Sobre e do Contato: Título de seção, sempre em 22 px (`--titulo-secao` no `styles.css`). Lugar, campos
   da ficha e créditos do rodapé: Apoio. Menu e filtro: Rótulo. Textos: Corpo.

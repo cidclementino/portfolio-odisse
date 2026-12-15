@@ -1,5 +1,0 @@
-# Esquema de cores de cada tipo de página. Os nomes são os da marca (https://marca.odisse.com.br):
-# branco, azul, bege, laranja, amarelo, marrom, azul-e-azul-claro, azul-escuro, azul-claro, azul-odisse.
-# Trocar o nome aqui repinta as páginas inteiras: o styles.css só usa os papéis do esquema.
-claras: branco    # Home, projetos e página não encontrada
-escuras: azul     # Sobre, Contato e Privacidade (páginas com "escura: true")

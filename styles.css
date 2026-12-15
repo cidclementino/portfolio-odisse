@@ -3,7 +3,7 @@
    Cores e tipografia vêm da marca (https://marca.odisse.com.br/v1/marca.css, carregada antes deste
    arquivo). Aqui não há cor nem tamanho de texto fixo:
    · cor: cada peça usa um papel do esquema (--fundo, --texto, --texto-secundario, --superficie,
-     --acento, --sobre-acento, --contorno). O esquema de cada página está em _data/esquemas.yml;
+     --acento, --sobre-acento, --contorno). O esquema de cada página é o do Estúdio na marca (_data/esquemas.json, gerado);
      trocar o nome dele repinta tudo.
    · texto: o estilo é aplicado no HTML com data-estilo (titulo-secao, subtitulo, corpo, apoio, rotulo…).
    ========================================================================== */

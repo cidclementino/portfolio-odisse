@@ -800,8 +800,18 @@ select.pp-in { padding-right: 6px; }
 .pp-foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .pp-foto b { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(250,250,247,.7); font-size: 11.5px; }
 
-/* equipe (prévia do Universo, só leitura) */
-.pp-eq-topo { background: #F7F8F9; }
+/* só leitura (vem do Universo): a caixa inteira em cinza; o que se edita aqui continua branco */
+.pp-sc.is-leitura .pp-ct, .pp-sc.is-leitura .pp-rg, .pp-sc.is-leitura .pp-eqg, .pp-sc.is-leitura .pp-foto-txt > div { background: #E9ECEF; }
+.pp-sc.is-leitura .pp-ct { color: var(--ardosia); }
+.pp-sc.is-leitura .pp-ln { box-shadow: inset 0 -1px 0 #DCE1E6; }
+.pp-sc.is-leitura .pp-ln:last-child { box-shadow: none; }
+.pp-sc.is-leitura input { background: #fff; }
+.pp-sc.is-leitura .pp-cab input { background: transparent; }
+.pp-leitura-txt { white-space: pre-line; font-size: 13.5px; line-height: 1.6; }
+.pp-ln.alto > b { white-space: normal; }
+.pp-nuc-link { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.pp-nuc-link small { font-size: 12px; color: var(--ardosia-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* equipe */
 .pp-eqg { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 22px 18px; padding: 16px; box-shadow: inset 0 1px 0 var(--pp-linha); background: #fff; }
 .pp-eqg > div { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .pp-eqg .pp-foto { aspect-ratio: 1; }

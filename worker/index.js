@@ -521,7 +521,7 @@ async function imagem(request, kv, ref, ctx) {
   return res;
 }
 
-// ---------------------------------------------------------------- marca (contato, endereço, redes, nome)
+// ---------------------------------------------------------------- marca (contato, endereço, redes, nome, Sobre)
 
 // odisse.json da marca, guardado 5 min na borda. Sem resposta: null (fica a cópia do painel).
 async function marcaAtual() {
@@ -533,11 +533,12 @@ async function marcaAtual() {
     return null;
   }
 }
-const comMarca = async (nome, pg) => (pg && (nome === 'contato' || nome === 'busca') ? paginaComMarca(nome, pg, await marcaAtual()) : pg);
+const comMarca = async (nome, pg) => (pg && ['contato', 'busca', 'sobre'].includes(nome) ? paginaComMarca(nome, pg, await marcaAtual()) : pg);
 
 // ---------------------------------------------------------------- equipe (do Universo)
 
-const FOTO_EQUIPE = /^u-(eqp_[0-9A-Za-z_]+?)-(arq_[0-9A-Z]{26})(?:-(m|s))?$/;
+// foto de uma pessoa (eqp_…) ou do estúdio (emp_…)
+const FOTO_EQUIPE = /^u-((?:eqp|emp)_[0-9A-Za-z_]+?)-(arq_[0-9A-Z]{26})(?:-(m|s))?$/;
 const CHAVE_EQUIPE = 'https://site-odisse.interno/equipe-publica';
 
 // Quem "aparece no site" na ficha do Universo, no formato da página Sobre. Guardada 60 s na borda.
@@ -560,6 +561,28 @@ async function equipeDoUniverso(env, ctx) {
     foto: p.foto_id ? { ref: `u-${p.id}-${p.foto_id}` } : null,
     atualizado: p.atualizado_em || '',
   }));
+}
+
+// Foto do estúdio (Universo › Empresa) no lugar da do painel. Sem foto lá, ou sem resposta, fica a do painel.
+async function sobreComFoto(env, ctx, pg) {
+  if (!env.UNIVERSO) return pg;
+  try {
+    const cache = caches.default;
+    const chave = 'https://site-odisse.interno/empresa-publica';
+    let r = await cache.match(chave);
+    if (!r) {
+      const u = await env.UNIVERSO.fetch('https://universo/api/v1/empresa/publica');
+      if (!u.ok) return pg;
+      r = new Response(await u.text(), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=60' } });
+      ctx.waitUntil(cache.put(chave, r.clone()));
+    }
+    const e = await r.json();
+    if (!e.foto_id) return pg;
+    return { ...pg, foto: { ref: `u-${e.id}-${e.foto_id}`, w: e.largura || undefined, h: e.altura || undefined }, foto_do_universo: true };
+  } catch (e) {
+    console.warn('foto do estúdio indisponível; usando a do painel', e);
+    return pg;
+  }
 }
 
 // Sobre: a equipe do Universo no lugar da cópia do painel. Se o Universo falhar, fica a cópia.
@@ -587,7 +610,7 @@ async function imagemEquipe(request, env, ref, ctx) {
   const chave = new Request(new URL(`/img/${ref}`, request.url).toString());
   let res = await cache.match(chave);
   if (res) return res;
-  const u = await env.UNIVERSO.fetch(`https://universo/api/v1/equipe/${m[1]}/foto?variante=${m[3] || 'g'}`);
+  const u = await env.UNIVERSO.fetch(`https://universo/api/v1/${m[1].startsWith('emp_') ? 'empresa' : 'equipe'}/${m[1]}/foto?variante=${m[3] || 'g'}`);
   if (!u.ok) return new Response('não encontrada', { status: 404, headers: CORS });
   res = new Response(u.body, {
     headers: { 'Content-Type': u.headers.get('Content-Type') || 'image/webp', 'Cache-Control': 'public, max-age=31536000, immutable', ...CORS },
@@ -1038,7 +1061,7 @@ export default {
 
     if (partes[1] === 'paginas' && PAGINAS.has(partes[2]) && partes[2] !== 'noticias' && request.method === 'GET') {
       let pg = await kv.get(`pagina:${partes[2]}`, { type: 'json', cacheTtl: 60 });
-      if (pg && partes[2] === 'sobre') pg = await sobreComEquipe(env, ctx, pg);
+      if (pg && partes[2] === 'sobre') pg = await sobreComFoto(env, ctx, await sobreComEquipe(env, ctx, pg));
       pg = await comMarca(partes[2], pg);
       return pg ? json(pg, 200, { 'Cache-Control': 'public, max-age=60' }) : erro('ainda não editada', 404);
     }

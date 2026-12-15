@@ -303,8 +303,14 @@ escrever('_data/lista.json', { t: Date.now(), d: lista });
 const GERADO = path.join(RAIZ, '_includes/gerado');
 fs.mkdirSync(GERADO, { recursive: true });
 escrever('_data/marca.json', marca);
-fs.writeFileSync(path.join(GERADO, 'logo.svg'), svgNaPagina(await daMarca('logos/odisse-estudio-01.svg'), 'logo'));
-fs.writeFileSync(path.join(GERADO, 'selo.svg'), svgNaPagina(await daMarca(marca.nucleos.find((n) => n.marca_mae).selo.arquivo), 'selo'));
+// esquema das páginas claras (Home, projetos, 404) e das escuras (Sobre, Contato, Privacidade): o principal e o secundário do Estúdio
+const esq = marca.nucleos.find((n) => n.marca_mae).esquemas || {};
+escrever('_data/esquemas.json', { claras: esq.principal || 'branco', escuras: esq.secundario || 'azul' });
+// o logo é achado pela atribuição (Logo principal do Estúdio), não pelo nome nem pelo número do arquivo
+const mae = marca.nucleos.find((n) => n.marca_mae);
+const principal = mae.logos.find((l) => l.atribuicao === 'principal')?.arquivo || 'logos/odisse-estudio-01.svg';
+fs.writeFileSync(path.join(GERADO, 'logo.svg'), svgNaPagina(await daMarca(principal), 'logo'));
+fs.writeFileSync(path.join(GERADO, 'selo.svg'), svgNaPagina(await daMarca(mae.selo.arquivo), 'selo'));
 const embrulhar = (html) => `{%- comment -%} Gerado por scripts/gerar-estaticas.mjs a partir da nuvem — não editar à mão. {%- endcomment -%}\n{% raw %}${html}{% endraw %}\n`;
 const reserva = reservaPaginas;
 const dadosPaginas = {};
