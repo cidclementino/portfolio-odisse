@@ -1,6 +1,6 @@
 {%- comment -%}
   Rodapé: a mão na margem esquerda, os contatos à direita (no desenho da ficha de projeto) e os créditos
-  na base. E-mail, telefone, endereço e redes vêm do painel (Páginas → Contato), por _data/paginas.json.
+  na base. E-mail, telefone, endereço, redes e o nome vêm da marca (Universo › Marca), gerados na publicação.
   Na página de Contato eles não se repetem.
 {%- endcomment -%}
 {%- assign L = page.lang | default: 'pt' -%}
@@ -11,7 +11,7 @@
 {%- assign rd = secoes | where: "tipo", "links" | first -%}
 <footer>
   <div class="footer__topo">
-    <a class="footer__selo" href="{{ R.home[L] }}" aria-label="{% if L == 'en' %}Odisse — home{% else %}Odisse — início{% endif %}">{% include selo-mao.svg %}</a>
+    <a class="footer__selo" href="{{ R.home[L] }}" aria-label="{% if L == 'en' %}Odisse — home{% else %}Odisse — início{% endif %}">{% include gerado/selo.svg %}</a>
     {%- if page.pagina != 'contato' %}
     <dl class="footer__ficha">
       {%- if ct.email != blank or ct.telefone != blank %}
@@ -35,7 +35,7 @@
   </div>
   {%- comment -%} links discretos: política de privacidade e o painel (/admin/, com senha) {%- endcomment %}
   <p class="footer__creditos" data-estilo="apoio">
-    <span>© <span id="ano-atual">{{ 'now' | date: "%Y" }}</span> Odisse, <span class="t-pt">Estúdio de Arquitetura &amp; Design</span><span class="t-en">Architecture &amp; Design Studio</span></span>
+    <span>© <span id="ano-atual">{{ 'now' | date: "%Y" }}</span> {% if L == 'en' %}{{ site.data.marca.nome_completo_en | default: site.data.marca.nome_completo | escape }}{% else %}{{ site.data.marca.nome_completo | escape }}{% endif %}</span>
     <a href="{{ R.privacidade[L] }}"><span class="t-pt">Privacidade</span><span class="t-en">Privacy</span></a>
     <a href="/admin/" rel="nofollow"><span class="t-pt">Painel</span><span class="t-en">Admin</span></a>
   </p>

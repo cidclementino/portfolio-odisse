@@ -7,7 +7,7 @@
 {%- assign L = page.lang | default: 'pt' -%}
 {%- assign R = site.data.rotas -%}
 <nav class="nav">
-  <a class="nav__mark" href="{{ R.home[L] }}" aria-label="{% if L == 'en' %}Odisse — home{% else %}Odisse — início{% endif %}">{% include marca-odisse.svg %}</a>
+  <a class="nav__mark" href="{{ R.home[L] }}" aria-label="{% if L == 'en' %}Odisse — home{% else %}Odisse — início{% endif %}">{% include gerado/logo.svg %}</a>
 
   <div class="busca" data-busca role="search">
     <div class="busca__barra">

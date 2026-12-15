@@ -3,6 +3,7 @@
 //   projetos/<slug>/index.html     -> página própria de cada projeto visível, com o conteúdo no HTML
 //   en/projects/<slug>/index.html  -> a mesma página, em inglês
 //   assets/og/<ref>.jpg            -> imagens de preview (1200 × 630, JPEG)
+//   _data/marca.json, _includes/gerado/logo.svg e selo.svg -> nome, dados e logos da marca (marca-odisse)
 //   _data/busca.json               -> ficha do estúdio, títulos/descrições (PT e EN), imagem padrão (aba Busca)
 //   _data/projetos.json            -> lista para o sitemap e a lista sem JavaScript da Home
 //   _data/paginas.json             -> Sobre, Contato e Privacidade como estão na nuvem (reserva e aviso de cookies)
@@ -15,6 +16,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import sharp from 'sharp';
+import { paginaComMarca } from '../worker/marca.js';
 
 const RAIZ = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const API = (process.env.API || 'https://site-odisse.reservaprojectbasework.workers.dev').replace(/\/$/, '');
@@ -28,6 +30,31 @@ async function pegar(caminho) {
   if (r.status === 404) return null;
   if (!r.ok) throw new Error(`${caminho}: HTTP ${r.status}`);
   return r.json();
+}
+
+// ---- marca (marca-odisse): odisse.json, logo do topo e mão do rodapé. No workflow, vem de uma cópia do
+// repositório (MARCA_DIR), para a publicação pedida pelo Universo logo depois de salvar já sair com o dado novo;
+// fora dele, de marca.odisse.com.br. Os arquivos são os slots, que nunca mudam.
+async function daMarca(arq) {
+  if (process.env.MARCA_DIR) return fs.readFileSync(path.join(process.env.MARCA_DIR, arq), 'utf8');
+  const r = await fetch(`https://marca.odisse.com.br/${arq}`);
+  if (!r.ok) throw new Error(`marca ${arq}: HTTP ${r.status}`);
+  return r.text();
+}
+const marca = JSON.parse(await daMarca('odisse.json'));
+// SVG pronto para entrar no HTML: sem tamanho fixo (o CSS dá a altura) e com ids e classes só dele
+function svgNaPagina(svg, prefixo) {
+  const px = (n) => `${prefixo}-${n}`;
+  let s = svg.replace(/<\?xml[^>]*\?>/g, '').replace(/<!--[\s\S]*?-->/g, '').trim();
+  s = s.replace(/\sid="([^"]+)"/g, (_, n) => ` id="${px(n)}"`).replace(/url\(#([^)]+)\)/g, (_, n) => `url(#${px(n)})`)
+    .replace(/href="#([^"]+)"/g, (_, n) => `href="#${px(n)}"`).replace(/\sclass="([^"]+)"/g, (_, c) => ` class="${c.trim().split(/\s+/).map(px).join(' ')}"`)
+    .replace(/(<style[^>]*>)([\s\S]*?)(<\/style>)/g, (_, a, css, b) => a + css.replace(/\.([A-Za-z_][\w-]*)(?=[^{}]*\{)/g, (m, n) => `.${px(n)}`) + b);
+  return s.replace(/<svg\b([^>]*)>/, (_, at) => {
+    const num = (k) => (at.match(new RegExp(`\\s${k}="([\\d.]+)`)) || [])[1];
+    const caixa = /viewBox=/.test(at) ? '' : ` viewBox="0 0 ${num('width')} ${num('height')}"`;
+    const cor = /\sfill=/.test(at) ? '' : ' fill="currentColor"';
+    return `<svg${at.replace(/\s(width|height|role|aria-[a-z]+|focusable)="[^"]*"/g, '')}${caixa}${cor} aria-hidden="true" focusable="false">`;
+  });
 }
 
 // os mesmos desenhos de HTML do site (assets/js/i18n.js, projetos.js e paginas.js), um contexto
@@ -81,7 +108,7 @@ async function ogDe(ref) {
 // ---- dados
 const lista = (await pegar('/api/projetos')) || [];
 const buscaSemente = JSON.parse(fs.readFileSync(path.join(RAIZ, 'admin/busca-semente.json'), 'utf8'));
-const busca = (await pegar('/api/paginas/busca')) || buscaSemente;
+const busca = paginaComMarca('busca', (await pegar('/api/paginas/busca')) || buscaSemente, marca);
 console.log(`${lista.length} projetos visíveis`);
 
 fs.mkdirSync(OG_DIR, { recursive: true });
@@ -91,7 +118,8 @@ for (const d of [PROJ_DIR, PROJ_EN]) {
 }
 
 const est = busca.estudio || {};
-const NOME = limpar(est.nome) || 'Odisse, Estúdio de Arquitetura e Design';
+const NOME = limpar(est.nome);
+const NOME_EN = limpar(marca.nome_completo_en) || NOME;
 const dadosProjetos = [];
 let primeiraOg = null;
 
@@ -113,8 +141,8 @@ for (const r of lista) {
     const primeiroTexto = (p.secoes || []).map((s) => (s.tipo === 'texto' ? tr(s, 'texto') : '')).find(Boolean);
     const local = tr(p, 'local');
     const descricao = resumir(en ? p.descricao_en : p.descricao) || resumir(primeiroTexto) || (en
-      ? `${titulo}${local ? `, ${local}` : ''}. A project by Odisse, Architecture and Design Studio.`
-      : `${titulo}${local ? `, ${local}` : ''}. Projeto do estúdio Odisse, Arquitetura e Design.`);
+      ? `${titulo}${local ? `, ${local}` : ''}. A project by ${NOME_EN}.`
+      : `${titulo}${local ? `, ${local}` : ''}. Projeto do ${NOME}.`);
     const caminho = en ? `/en/projects/${p.slug}/` : `/projetos/${p.slug}/`;
     const outro = en ? `/projetos/${p.slug}/` : `/en/projects/${p.slug}/`;
     const url = SITE + caminho;
@@ -209,7 +237,7 @@ const ogPadrao = (await ogDe(busca.imagem?.ref)) || primeiraOg;
 // _data/paginas.json não fica mais no repositório; existe só se alguém o puser à mão.
 const ARQ_PAGINAS = path.join(RAIZ, '_data/paginas.json');
 const reservaPaginas = fs.existsSync(ARQ_PAGINAS) ? JSON.parse(fs.readFileSync(ARQ_PAGINAS, 'utf8')) : {};
-const contatoNuvem = (await pegar('/api/paginas/contato')) || reservaPaginas.contato || {};
+const contatoNuvem = paginaComMarca('contato', (await pegar('/api/paginas/contato')) || reservaPaginas.contato || {}, marca);
 // Contato com formato errado não derruba a publicação inteira (12/12/2026): a ficha sai sem esses dados
 const secoesContato = Array.isArray(contatoNuvem.secoes) ? contatoNuvem.secoes : [];
 if (!Array.isArray(contatoNuvem.secoes)) console.warn('::warning::Contato na nuvem sem a lista de seções — ficha do Google sem e-mail, telefone e endereço.');
@@ -227,7 +255,7 @@ const ficha = {
   '@id': `${SITE}/#estudio`,
   name: NOME,
   url: `${SITE}/`,
-  logo: `${SITE}/assets/brand/favicon-512.png`,
+  logo: 'https://marca.odisse.com.br/favicon/android-chrome-512x512.png',
   ...(ogPadrao ? { image: SITE + ogPadrao } : {}),
   ...(limpar(est.descricao) ? { description: limpar(est.descricao) } : {}),
   ...(limpar(est.descricao_en) ? { disambiguatingDescription: limpar(est.descricao_en) } : {}),
@@ -274,11 +302,14 @@ escrever('_data/lista.json', { t: Date.now(), d: lista });
 // ---- Sobre, Contato e Privacidade (e as últimas notícias), já desenhados nos dois idiomas
 const GERADO = path.join(RAIZ, '_includes/gerado');
 fs.mkdirSync(GERADO, { recursive: true });
+escrever('_data/marca.json', marca);
+fs.writeFileSync(path.join(GERADO, 'logo.svg'), svgNaPagina(await daMarca('logos/odisse-estudio-01.svg'), 'logo'));
+fs.writeFileSync(path.join(GERADO, 'selo.svg'), svgNaPagina(await daMarca(marca.nucleos.find((n) => n.marca_mae).selo.arquivo), 'selo'));
 const embrulhar = (html) => `{%- comment -%} Gerado por scripts/gerar-estaticas.mjs a partir da nuvem — não editar à mão. {%- endcomment -%}\n{% raw %}${html}{% endraw %}\n`;
 const reserva = reservaPaginas;
 const dadosPaginas = {};
 for (const nome of ['sobre', 'contato', 'privacidade']) {
-  const d = (await pegar(`/api/paginas/${nome}`)) || reserva[nome];
+  const d = paginaComMarca(nome, (await pegar(`/api/paginas/${nome}`)) || reserva[nome], marca);
   if (!d) continue;
   dadosPaginas[nome] = d;
   for (const lang of ['pt', 'en']) fs.writeFileSync(path.join(GERADO, `${nome}-${lang}.html`), embrulhar(LANG[lang].paginasHtml[nome](d)));

@@ -93,6 +93,7 @@ const RSS_PADRAO = 'https://odisse.substack.com/feed';
 const RSS_MS = 60 * 60 * 1000;
 
 import { WorkerEntrypoint } from 'cloudflare:workers';
+import { MARCA_JSON, paginaComMarca } from './marca.js';
 
 const json = (data, status = 200, extra = {}) =>
   new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json', ...CORS, ...extra } });
@@ -519,6 +520,20 @@ async function imagem(request, kv, ref, ctx) {
   ctx.waitUntil(cache.put(chave, res.clone()));
   return res;
 }
+
+// ---------------------------------------------------------------- marca (contato, endereço, redes, nome)
+
+// odisse.json da marca, guardado 5 min na borda. Sem resposta: null (fica a cópia do painel).
+async function marcaAtual() {
+  try {
+    const r = await fetch(MARCA_JSON, { cf: { cacheTtl: 300, cacheEverything: true }, headers: { 'User-Agent': 'odisse-site-worker' } });
+    return r.ok ? await r.json() : null;
+  } catch (e) {
+    console.warn('marca indisponível; usando a cópia do painel', e);
+    return null;
+  }
+}
+const comMarca = async (nome, pg) => (pg && (nome === 'contato' || nome === 'busca') ? paginaComMarca(nome, pg, await marcaAtual()) : pg);
 
 // ---------------------------------------------------------------- equipe (do Universo)
 
@@ -1024,6 +1039,7 @@ export default {
     if (partes[1] === 'paginas' && PAGINAS.has(partes[2]) && partes[2] !== 'noticias' && request.method === 'GET') {
       let pg = await kv.get(`pagina:${partes[2]}`, { type: 'json', cacheTtl: 60 });
       if (pg && partes[2] === 'sobre') pg = await sobreComEquipe(env, ctx, pg);
+      pg = await comMarca(partes[2], pg);
       return pg ? json(pg, 200, { 'Cache-Control': 'public, max-age=60' }) : erro('ainda não editada', 404);
     }
 
@@ -1064,7 +1080,7 @@ async function rotaAdmin(request, env, ctx, kv, url, recurso, id, id2) {
     if (recurso === 'paginas') {
       if (!PAGINAS.has(id)) return erro('página inválida', 404);
       if (request.method === 'GET') {
-        const pg = await kv.get(`pagina:${id}`, 'json');
+        const pg = await comMarca(id, await kv.get(`pagina:${id}`, 'json'));
         return pg ? json(pg) : erro('ainda não editada', 404);
       }
       if (request.method === 'PUT') {

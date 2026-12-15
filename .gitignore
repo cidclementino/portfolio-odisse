@@ -7,6 +7,7 @@ _site/
 /en/projects/
 /assets/og/
 /_includes/gerado/
+/_data/marca.json
 /_data/busca.json
 /_data/projetos.json
 /_data/paginas.json

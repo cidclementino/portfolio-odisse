@@ -144,7 +144,7 @@ plano Workers Paid (US$ 5/mês) — nada no código muda.
 ```
 _config.yml            configuração do Jekyll
 _layouts/default.html  casca: nav + conteúdo + rodapé (Home, Sobre, Contato)
-_includes/             head, nav, rodapé, logos em SVG (marca-odisse, selo-mao)
+_includes/             head, nav, rodapé, busca, cookies, WhatsApp (logo e mão: gerado/logo.svg e gerado/selo.svg)
 _data/paginas.json     Sobre, Contato e Privacidade como estão na nuvem (gerado na publicação; fora do git)
 _data/esquemas.yml     esquema de cores das páginas claras e das escuras (nomes da marca)
 _data/rotas.yml        endereços das páginas fixas em PT e EN
@@ -163,7 +163,6 @@ assets/js/             config (endereço da API), projetos (leitura e desenho), 
 assets/og/             imagens de preview (gerado na publicação; fora do git)
 scripts/               gerador das páginas estáticas (roda na publicação)
 assets/fonts/          Inter variável (só o painel; o site usa as fontes da marca)
-assets/brand/          favicon e logos (SVG e PNG)
 styles.css             todo o CSS do site
 worker/                API Cloudflare Worker + KV
 ```
@@ -178,6 +177,11 @@ worker/                API Cloudflare Worker + KV
   títulos do Sobre e do Contato: Título de seção, sempre em 22 px (`--titulo-secao` no `styles.css`). Lugar, campos
   da ficha e créditos do rodapé: Apoio. Menu e filtro: Rótulo. Textos: Corpo.
 - Coda e Public Sans no site; a **Inter** (`assets/fonts/`) ficou só para o painel (`admin/`).
+- **Vêm da marca** (`marca-odisse`, editada em Universo › Marca), na publicação (`scripts/gerar-estaticas.mjs`): logo do
+  topo (slot `logos/odisse-estudio-01.svg`), mão do rodapé (selo do Estúdio), nome, descrição, fundadores, e-mail,
+  telefone, endereço e redes. Salvar a marca ou substituir um SVG no Universo pede a publicação do site sozinho.
+  O favicon e as cores (`marca.css`) são lidos direto de marca.odisse.com.br. Regras em `worker/marca.js`; no painel,
+  esses campos aparecem só para leitura, e a cópia guardada nele é a reserva.
 - Palavra **ODISSE** no topo e **selo da mão** no rodapé, na cor de texto do esquema.
 - **Pontos**: nos quatro cantos de cada capa da inicial, na proporção das publicações (10 px a 20 px do canto em
   1080) e na cor do fundo do esquema. Só CSS (`.gallery__thumb::after`).

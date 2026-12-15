@@ -40,8 +40,11 @@ jobs:
           node-version: 22
       - name: Instalar sharp
         run: npm install --no-save --no-package-lock sharp@0.33
+      # logos, nome e dados do estúdio: direto do repositório da marca (sem esperar o Pages dela)
+      - name: Marca
+        run: git clone -q --depth 1 https://github.com/cidclementino/marca-odisse "$RUNNER_TEMP/marca"
       - name: Gerar páginas a partir da nuvem
-        run: node scripts/gerar-estaticas.mjs
+        run: MARCA_DIR="$RUNNER_TEMP/marca" node scripts/gerar-estaticas.mjs
       - name: Montar o Jekyll
         uses: actions/jekyll-build-pages@v1
         with:

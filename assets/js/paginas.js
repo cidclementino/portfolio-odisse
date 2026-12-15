@@ -82,7 +82,7 @@
     return '' +
       '<div class="sobre__wide">' +
         '<h1 data-estilo="titulo-secao">' + esc(titulo(t, 'sobre', 'Sobre')) + '</h1>' +
-        (foto ? '<div class="sobre__intro-photo"><div class="frame"><img src="' + esc(foto) + '" alt="Odisse — Estúdio de Arquitetura &amp; Design"></div></div>' : '') +
+        (foto ? '<div class="sobre__intro-photo"><div class="frame"><img src="' + esc(foto) + '" alt="' + (O.lang === 'en' ? 'Odisse studio' : 'Estúdio Odisse') + '"></div></div>' : '') +
         '<div class="sobre__intro-text">' + texto(tr(d, 'descricao')) + '</div>' +
       '</div>' +
       ((d.equipe || []).length ? '<div class="sobre__doc"><h3 data-estilo="titulo-secao">' + esc(titulo(t, 'equipe', 'Equipe')) + '</h3><div class="equipe-grid">' +
