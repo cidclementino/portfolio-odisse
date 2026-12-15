@@ -187,8 +187,8 @@ worker/                API Cloudflare Worker + KV
 
 ## Home: projeto aberto e rolagem (computador)
 
-- Lista: capa e, ao lado, nome e local, sempre visíveis; reagem ao cursor a capa e o nome, não as laterais
-  vazias da linha. O nome quebra em quantas linhas precisar. Em telas médias a capa se desloca para a esquerda
+- Lista: só as capas. Nome e local aparecem ao lado quando o cursor pousa na capa (ou com o foco do teclado);
+  só a capa reage, não as laterais vazias da linha. No celular os nomes ficam sempre visíveis. O nome quebra em quantas linhas precisar. Em telas médias a capa se desloca para a esquerda
   (e só depois diminui) para a coluna do nome nunca ficar menor que a palavra mais longa (`--nome-w`). Até
   780 px, o nome fica abaixo da capa, alinhado à esquerda.
 - Vista em galeria: só as capas (o nome fica no `alt` da imagem).

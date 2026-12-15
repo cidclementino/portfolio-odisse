@@ -531,6 +531,7 @@ document.addEventListener('DOMContentLoaded', function () {
       row.appendChild(info);
       animInfo.cancel();
       row.classList.remove('is-settled', 'is-collapsing');
+      row.classList.add('is-voltando'); // o título fica um instante e depois some (volta ao pousar na capa)
       closePanel(panel);
       panel.getAnimations({ subtree: true }).forEach(function (an) { an.cancel(); });
       reveal.style.clipPath = '';
@@ -541,6 +542,7 @@ document.addEventListener('DOMContentLoaded', function () {
       animCapa.cancel();
       capa.remove();
       item._fechando = false;
+      window.setTimeout(function () { row.classList.remove('is-voltando'); }, 700);
       window.setTimeout(function () {
         if (panel.classList.contains('is-open')) return;
         panel.style.height = ''; panel.style.transition = '';
