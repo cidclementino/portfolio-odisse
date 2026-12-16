@@ -1028,8 +1028,9 @@ footer {
 /* Sobre, Contato e Privacidade já terminam com um respiro grande */
 .sobre + footer, .contato + footer { padding-top: 0; }
 .footer__topo { display: flex; justify-content: space-between; align-items: flex-start; gap: 40px; }
-.footer__selo { display: block; flex: none; }
-.footer__selo svg { display: block; height: 64px; width: auto; }
+/* o avatar da marca é quadrado, com respiro em volta: a 72 px a mão fica com 62, e a caixa corta o respiro */
+.footer__mao { display: flex; flex: none; align-items: center; justify-content: center; width: 39px; height: 64px; overflow: hidden; }
+.footer__mao svg { display: block; flex: none; width: 72px; height: 72px; }
 .footer__ficha { margin: 0; display: flex; flex-wrap: wrap; gap: 24px clamp(32px, 5vw, 80px); }
 .footer__ficha dt { color: var(--texto-secundario); margin: 0 0 2px; }
 .footer__ficha dd { margin: 0; }
@@ -1040,7 +1041,7 @@ footer {
   color: var(--texto-secundario);
 }
 footer a { color: inherit; text-decoration: none; }
-footer a:not(.footer__selo):hover { text-decoration: underline; text-decoration-color: var(--acento); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+footer a:not(.footer__mao):hover { text-decoration: underline; text-decoration-color: var(--acento); text-decoration-thickness: 2px; text-underline-offset: 4px; }
 @media (max-width: 780px) {
   .footer__topo { flex-direction: column; }
   .footer__ficha { flex-direction: column; gap: 16px; }

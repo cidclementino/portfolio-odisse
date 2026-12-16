@@ -3,7 +3,7 @@
 //   projetos/<slug>/index.html     -> página própria de cada projeto visível, com o conteúdo no HTML
 //   en/projects/<slug>/index.html  -> a mesma página, em inglês
 //   assets/og/<ref>.jpg            -> imagens de preview (1200 × 630, JPEG)
-//   _data/marca.json, _includes/gerado/logo.svg e selo.svg -> nome, dados e logos da marca (marca-odisse)
+//   _data/marca.json, _includes/gerado/logo.svg e avatar.svg -> nome, dados e logos da marca (marca-odisse)
 //   _data/busca.json               -> ficha do estúdio, títulos/descrições (PT e EN), imagem padrão (aba Busca)
 //   _data/projetos.json            -> lista para o sitemap e a lista sem JavaScript da Home
 //   _data/paginas.json             -> Sobre, Contato e Privacidade como estão na nuvem (reserva e aviso de cookies)
@@ -310,7 +310,8 @@ escrever('_data/esquemas.json', { claras: esq.principal || 'branco', escuras: es
 const mae = marca.nucleos.find((n) => n.marca_mae);
 const principal = mae.logos.find((l) => l.atribuicao === 'principal')?.arquivo || 'logos/odisse-estudio-01.svg';
 fs.writeFileSync(path.join(GERADO, 'logo.svg'), svgNaPagina(await daMarca(principal), 'logo'));
-fs.writeFileSync(path.join(GERADO, 'selo.svg'), svgNaPagina(await daMarca(mae.selo.arquivo), 'selo'));
+const avatar = mae.logos.find((l) => l.atribuicao === 'avatar')?.arquivo || 'logos/odisse-estudio-02.svg';
+fs.writeFileSync(path.join(GERADO, 'avatar.svg'), svgNaPagina(await daMarca(avatar), 'avatar'));
 const embrulhar = (html) => `{%- comment -%} Gerado por scripts/gerar-estaticas.mjs a partir da nuvem — não editar à mão. {%- endcomment -%}\n{% raw %}${html}{% endraw %}\n`;
 const reserva = reservaPaginas;
 const dadosPaginas = {};

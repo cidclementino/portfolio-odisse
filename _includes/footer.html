@@ -11,7 +11,7 @@
 {%- assign rd = secoes | where: "tipo", "links" | first -%}
 <footer>
   <div class="footer__topo">
-    <a class="footer__selo" href="{{ R.home[L] }}" aria-label="{% if L == 'en' %}Odisse — home{% else %}Odisse — início{% endif %}">{% include gerado/selo.svg %}</a>
+    <a class="footer__mao" href="{{ R.home[L] }}" aria-label="{% if L == 'en' %}Odisse — home{% else %}Odisse — início{% endif %}">{% include gerado/avatar.svg %}</a>
     {%- if page.pagina != 'contato' %}
     <dl class="footer__ficha">
       {%- if ct.email != blank or ct.telefone != blank %}

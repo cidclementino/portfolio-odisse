@@ -51,10 +51,11 @@ input, textarea, select { font: inherit; color: inherit; }
   padding: 0 20px; background: var(--ardosia); color: var(--papel);
 }
 .marca { justify-self: start; display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; }
-.marca-selo { display: flex; }
-.marca-selo svg { height: 26px; width: auto; }
-.marca-nome { display: flex; }
-.marca-nome svg { height: 13px; width: auto; }
+/* a mão (avatar) e o logo vêm da marca, na cor do texto. O avatar é quadrado, com respiro em volta: a 116,3% a mão ocupa a altura toda */
+.marca-mao { flex: none; width: 16px; height: 26px; background: currentColor;
+  -webkit-mask: url(https://marca.odisse.com.br/logos/odisse-estudio-02.svg) center / auto 116.3% no-repeat; mask: url(https://marca.odisse.com.br/logos/odisse-estudio-02.svg) center / auto 116.3% no-repeat; }
+.marca-nome { flex: none; width: 68px; height: 14px; background: currentColor;
+  -webkit-mask: url(https://marca.odisse.com.br/logos/odisse-estudio-01.svg) left center / contain no-repeat; mask: url(https://marca.odisse.com.br/logos/odisse-estudio-01.svg) left center / contain no-repeat; }
 .marca-sub {
   font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;
   opacity: .6; padding-left: 10px; border-left: 1px solid rgba(255,255,255,.25);
@@ -109,8 +110,8 @@ body:not(.vista-opcoes) #opcoes { display: none; }
   box-shadow: 0 1px 2px rgba(63,75,87,.1), 0 18px 48px rgba(63,75,87,.14);
   display: flex; flex-direction: column;
 }
-.login-selo { width: 52px; height: 52px; border-radius: 12px; background: var(--ardosia); color: var(--papel); display: grid; place-items: center; margin-bottom: 18px; }
-.login-selo svg { height: 32px; width: auto; }
+.login-mao { width: 52px; height: 52px; border-radius: 12px; background: var(--ardosia); color: var(--papel); display: grid; place-items: center; margin-bottom: 18px; }
+.login-mao .marca-mao { width: 20px; height: 32px; }
 .login-caixa h1 { margin: 0; font-size: 26px; letter-spacing: -.03em; }
 .login-caixa > p { margin: 4px 0 22px; font-size: 13px; color: var(--ardosia-2); }
 .login-caixa .erro { color: var(--perigo); font-size: 12.5px; min-height: 1.2em; margin: 0 0 10px; }

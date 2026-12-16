@@ -1,7 +1,6 @@
 // Odisse · Painel do site — projetos e métricas, guardados na nuvem
 // (Cloudflare Worker "site-odisse" + KV — ver worker/).
 
-import { mark } from '../assets/js/marks.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -3489,5 +3488,4 @@ $('#btBackup').addEventListener('click', async () => {
 });
 
 // ------------------------------------------------------------------ início
-$$('[data-marca]').forEach((el) => { el.innerHTML = mark(el.dataset.marca, el.dataset.marca === 'odisse' ? 13 : 26); });
 rota();

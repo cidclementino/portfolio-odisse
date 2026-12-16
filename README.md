@@ -144,7 +144,7 @@ plano Workers Paid (US$ 5/mês) — nada no código muda.
 ```
 _config.yml            configuração do Jekyll
 _layouts/default.html  casca: nav + conteúdo + rodapé (Home, Sobre, Contato)
-_includes/             head, nav, rodapé, busca, cookies, WhatsApp (logo e mão: gerado/logo.svg e gerado/selo.svg)
+_includes/             head, nav, rodapé, busca, cookies, WhatsApp (logo e mão: gerado/logo.svg e gerado/avatar.svg)
 _data/paginas.json     Sobre, Contato e Privacidade como estão na nuvem (gerado na publicação; fora do git)
 _data/esquemas.json    esquema das páginas claras e das escuras: principal e secundário do Estúdio na marca (gerado)
 _data/rotas.yml        endereços das páginas fixas em PT e EN
@@ -158,8 +158,7 @@ projeto.html           reserva do projeto (/projeto/?p=<endereço>), montada por
 admin/                 painel (index.html, app.js, admin.css; paginas-semente.json e busca-semente.json
                        são o ponto de partida das abas que ainda não foram salvas)
 assets/js/             config (endereço da API), projetos (leitura e desenho), paginas (Sobre e
-                       Contato), busca (ficha para o Google), i18n (inglês), metricas (coleta),
-                       marks (logos)
+                       Contato), busca (ficha para o Google), i18n (inglês), metricas (coleta)
 assets/og/             imagens de preview (gerado na publicação; fora do git)
 scripts/               gerador das páginas estáticas (roda na publicação)
 assets/fonts/          Inter variável (só o painel; o site usa as fontes da marca)
@@ -178,11 +177,11 @@ worker/                API Cloudflare Worker + KV
   da ficha e créditos do rodapé: Apoio. Menu e filtro: Rótulo. Textos: Corpo.
 - Coda e Public Sans no site; a **Inter** (`assets/fonts/`) ficou só para o painel (`admin/`).
 - **Vêm da marca** (`marca-odisse`, editada em Universo › Marca), na publicação (`scripts/gerar-estaticas.mjs`): logo do
-  topo (slot `logos/odisse-estudio-01.svg`), mão do rodapé (selo do Estúdio), nome, descrição, fundadores, e-mail,
+  topo (slot `logos/odisse-estudio-01.svg`), mão do rodapé (avatar do Estúdio), nome, descrição, fundadores, e-mail,
   telefone, endereço e redes. Salvar a marca ou substituir um SVG no Universo pede a publicação do site sozinho.
   O favicon e as cores (`marca.css`) são lidos direto de marca.odisse.com.br. Regras em `worker/marca.js`; no painel,
   esses campos aparecem só para leitura, e a cópia guardada nele é a reserva.
-- Palavra **ODISSE** no topo e **selo da mão** no rodapé, na cor de texto do esquema.
+- Palavra **ODISSE** no topo e **mão** (avatar do Estúdio) no rodapé, na cor de texto do esquema.
 - **Pontos**: nos quatro cantos de cada capa da inicial, na proporção das publicações (10 px a 20 px do canto em
   1080) e na cor do fundo do esquema. Só CSS (`.gallery__thumb::after`).
 - **Rodapé** (`_includes/footer.html`): mão, contatos e créditos. E-mail, telefone, endereço e redes vêm do painel
