@@ -9,9 +9,11 @@ const NOMES = {
   facebook: 'Facebook', threads: 'Threads', vimeo: 'Vimeo', x: 'X', substack: 'Elaia (Substack)',
   projetos: 'Serviços', herma: 'Herma', objetos: 'Odisse Objetos',
 };
-const nomeDe = (k) => NOMES[k] || k.charAt(0).toUpperCase() + k.slice(1);
+// fora da lista, vale o nome dado em Universo › Canais (nomes_canais) ou o do núcleo a que o endereço pertence
+const nomeDe = (k, marca) => (Object.hasOwn(NOMES, k) ? NOMES[k]
+  : marca?.nomes_canais?.[k] || marca?.nucleos?.find((n) => [...(n.sites || []), ...(n.redes || [])].includes(k))?.nome || k.charAt(0).toUpperCase() + k.slice(1));
 const https = (u) => /^https:\/\//.test(String(u || ''));
-const itens = (obj, fora = []) => Object.entries(obj || {}).filter(([k, u]) => https(u) && !fora.includes(k)).map(([k, url]) => ({ nome: nomeDe(k), url, rede: k }));
+const itens = (obj, marca, fora = []) => Object.entries(obj || {}).filter(([k, u]) => https(u) && !fora.includes(k)).map(([k, url]) => ({ nome: nomeDe(k, marca), url, rede: k }));
 
 // seção de links que é a das redes sociais (as outras listas de links continuam do painel)
 const HOSTS = /^https?:\/\/([\w-]+\.)*(instagram|tiktok|youtube|linkedin|pinterest|facebook|threads|x|twitter)\.(com|net)(\/|$)/i;
@@ -24,7 +26,7 @@ export function contatoComMarca(pg, marca) {
   const usado = {};
   const primeira = (k) => !usado[k] && (usado[k] = true);
   const c = marca.contato || {}, e = marca.endereco || {};
-  const redes = itens(marca.redes, ['substack']); // a Elaia tem a seção dela
+  const redes = itens(marca.redes, marca, ['substack']); // a Elaia tem a seção dela
   const secoes = pg.secoes.map((s0) => {
     const { da_marca: _, ...s } = s0 || {};
     if (s.tipo === 'contato' && (c.email || c.telefone) && primeira('contato')) {
@@ -49,7 +51,7 @@ export function estudioComMarca(est, marca) {
     ...(marca.descricao ? { descricao: marca.descricao } : {}),
     ...(marca.descricao_en ? { descricao_en: marca.descricao_en } : {}),
     ...(marca.fundadores?.length ? { fundadores: marca.fundadores.join(', ') } : {}),
-    redes: [...itens({ substack: marca.redes?.substack }), ...itens(marca.sites, ['institucional'])].map(({ nome, url }) => ({ nome, url })),
+    redes: [...itens({ substack: marca.redes?.substack }, marca), ...itens(marca.sites, marca, ['institucional'])].map(({ nome, url }) => ({ nome, url })),
     da_marca: true,
   };
 }
